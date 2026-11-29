@@ -71,7 +71,7 @@ class Settings::ScheduledPromptsControllerTest < ActionDispatch::IntegrationTest
     scheduled_prompt = ScheduledPrompt.last
     assert_equal users(:keith), scheduled_prompt.user, "The scheduled prompt should belong to the current user"
     assert_equal assistants(:keith_claude35), scheduled_prompt.assistant
-    assert scheduled_prompt.next_run_at.future?, "The first run should be scheduled"
+    assert_equal Time.utc(2026, 11, 27, 22), scheduled_prompt.next_run_at, "The first run should be Friday 5pm Eastern"
   end
 
   test "should not create scheduled prompt with an UNRECOGNIZED schedule" do
