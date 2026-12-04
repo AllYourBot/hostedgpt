@@ -10,7 +10,10 @@
 
     <div class="space-y-6 bg-white dark:bg-gray-900 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
       <% @messages.each do |message| %>
-        <div class="flex gap-4">
+        <%# Show only what the owner sees on the conversation page, which hides raw tool results. Those can hold the
+            owner's email, calendar events or memories, so showing them here would share more than the owner can see. %>
+        <% next if message.content_text.blank? || (message.only_tool_response? && !message_to_user_from_tool_call?(message)) %>
+        <div class="flex gap-4" data-role="message">
           <div class="flex-shrink-0">
             <div class="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
               <% if message.user? %>
@@ -20,12 +23,16 @@
               <% end %>
             </div>
           </div>
-          <div class="flex-1">
-            <div class="font-medium text-gray-900 dark:text-gray-100 mb-1">
-              <%= message.user? ? @conversation.user.name : @assistant.name %>
+          <div class="flex-1 min-w-0">
+            <div class="font-medium text-gray-900 dark:text-gray-100 mb-1" data-role="from">
+              <%= message.user? ? @conversation.user.name : message.assistant.name %>
             </div>
-            <div class="prose prose-sm dark:prose-invert max-w-none">
-              <%= simple_format(message.content_text) %>
+            <div
+              class="prose prose-sm dark:prose-invert max-w-none break-words"
+              data-role="content-text"
+              data-controller="math diagram"
+            >
+              <%= format_for_display(message) %>
             </div>
           </div>
         </div>

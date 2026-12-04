@@ -64,7 +64,6 @@ class ConversationsController < ApplicationController
   def public_show
     @conversation = Conversation.find_by!(share_token: params[:share_token])
     @messages = @conversation.messages.includes(:assistant).ordered
-    @assistant = @conversation.assistant
     render "public_show", layout: "public"
   end
 
