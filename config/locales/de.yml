@@ -580,6 +580,8 @@ de:
         reset_error: "Beim Zurücksetzen Ihres Passworts ist ein Fehler aufgetreten"
       conversations:
         deleted: "Konversation gelöscht"
+      share_links:
+        reset: "Link zurückgesetzt. Der alte Link funktioniert nicht mehr."
       language_models:
         saved: "Gespeichert"
         tested: "Getestet: %{answer}"
@@ -624,6 +626,9 @@ de:
       copy: "Kopieren"
       copied: "In die Zwischenablage kopiert!"
       warning: "Jeder mit diesem Link kann diese Konversation ansehen. Achten Sie darauf, keine sensiblen Informationen zu teilen."
+      reset: "Link zurücksetzen"
+      reset_description: "Beim Zurücksetzen funktioniert der aktuelle Link nicht mehr und die Konversation erhält einen neuen Link."
+      confirm_reset: "Link zurücksetzen? Wer den aktuellen Link von Ihnen erhalten hat, kann diese Konversation dann nicht mehr ansehen."
       close: "Schließen"
     layouts:
       alerts:

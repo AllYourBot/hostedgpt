@@ -47,6 +47,29 @@
         <%= icon "exclamation-triangle", variant: :outline, size: 20 %>
         <span><%= t("app.share.warning") %></span>
       </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <p class="flex-1 text-sm text-gray-600 dark:text-gray-400">
+          <%= t("app.share.reset_description") %>
+        </p>
+        <%# _top makes the redirect back morph the whole page, so the notice in the layout shows (a swap of the
+            conversation frame would drop it). The morph only strips the dialog's open attribute, which leaves it
+            modal and the page inert, so the dialog closes itself once the reset is confirmed. %>
+        <%= button_to t("app.share.reset"), conversation_share_link_path(conversation),
+          method: :delete,
+          form: {
+            data: {
+              turbo_frame: "_top",
+              action: "turbo:submit-start->modal#close"
+            }
+          },
+          data: {
+            role: "reset-share-link",
+            turbo_confirm: t("app.share.confirm_reset")
+          },
+          class: "btn btn-outline btn-sm"
+        %>
+      </div>
     </div>
   </div>
   <form method="dialog" class="modal-backdrop no-focus-outline">

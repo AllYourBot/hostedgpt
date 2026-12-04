@@ -197,6 +197,19 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
       "Editing again after Cancel should still come back to the viewed version"
   end
 
+  test "index offers to reset the conversation's share link in the share modal" do
+    get conversation_messages_url(@conversation, version: 1)
+
+    assert_response :success
+    assert_select "#share-modal form[action=?][data-turbo-frame='_top'][data-action='turbo:submit-start->modal#close']",
+      conversation_share_link_path(@conversation), { count: 1 },
+      "The share modal should have a form that resets the link, closing the modal before the whole page morphs"
+    assert_select "#share-modal form[action=?] input[name='_method'][value='delete']", conversation_share_link_path(@conversation), { count: 1 },
+      "The reset form should delete the current share link"
+    assert_select "#share-modal button[data-role='reset-share-link'][data-turbo-confirm=?]", I18n.t("app.share.confirm_reset"), { count: 1 },
+      "Resetting should ask for confirmation first"
+  end
+
   test "should get new WITH one image starter among the conversation starters" do
     get new_assistant_message_url(@assistant)
     assert_response :success
