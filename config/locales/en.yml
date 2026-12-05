@@ -47,6 +47,7 @@ en:
       tabs:
         users: "Users"
         api_services: "API Services"
+        features: "Features"
       api_services:
         index:
           title: "API Services"
@@ -103,6 +104,14 @@ en:
           new_password_note: "Leave blank to keep the current password."
           admin: "Admin"
           own_admin_note: "You can't remove your own admin rights."
+      features:
+        index:
+          title: "Features"
+          name: "Feature"
+          default: "Default"
+          effective: "Effective"
+          on: "On"
+          off: "Off"
     settings:
       title: "Settings"
       home: "Home"
@@ -604,6 +613,8 @@ en:
             other: "Added %{count} language models from RubyLLM's registry."
           no_registry_models: "RubyLLM's registry has no chat models for %{providers}."
           sync_failed: "Couldn't sync the models: %{error}"
+        features:
+          saved: "Feature updated"
       auth:
         invalid_login: "Invalid email or password"
         registration_disabled: "Registration is disabled"

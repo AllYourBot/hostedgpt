@@ -95,4 +95,48 @@ class FeatureTest < ActiveSupport::TestCase
       Feature.foobar?
     end
   end
+
+  test "an admin override ENABLES a feature which is globally and per-user DISABLED" do
+    user = users(:keith)
+    user.update!(feature: { "chat_reactions" => false })
+    FeatureFlag.create!(name: "chat_reactions", enabled: true)
+
+    stub_features(chat_reactions: false) do
+      Current.set(user: user) do
+        assert Feature.enabled?(:chat_reactions)
+      end
+    end
+  end
+
+  test "an admin override DISABLES a feature which is globally and per-user ENABLED" do
+    user = users(:keith)
+    user.update!(feature: { "chat_reactions" => true })
+    FeatureFlag.create!(name: "chat_reactions", enabled: false)
+
+    stub_features(chat_reactions: true) do
+      Current.set(user: user) do
+        refute Feature.enabled?(:chat_reactions)
+      end
+    end
+  end
+
+  test "falls back to config when the feature flag lookup raises" do
+    FeatureFlag.stub :find_by, ->(*) { raise ActiveRecord::StatementInvalid } do
+      stub_features(chat_reactions: false) do
+        refute Feature.enabled?(:chat_reactions)
+      end
+    end
+  end
+
+  test "falls back to config when the feature flags table is absent" do
+    FeatureFlag.stub :table_name, "missing_feature_flags" do
+      stub_features(chat_reactions: false) do
+        refute Feature.enabled?(:chat_reactions)
+      end
+    end
+  end
+
+  test "chat_reactions defaults to true" do
+    assert Feature.enabled?(:chat_reactions)
+  end
 end

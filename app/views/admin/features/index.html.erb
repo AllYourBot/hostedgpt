@@ -1,0 +1,31 @@
+<%= render layout: "admin/page", locals: { title: t("app.admin.features.index.title"), wide: true } do %>
+  <table id="features" class="w-full table-auto border-b border-gray-300 dark:border-b-0">
+    <thead>
+      <tr class="bg-gray-200 dark:bg-gray-900 text-left">
+        <th class="px-2 py-1"><%= t("app.admin.features.index.name") %></th>
+        <th class="px-2 py-1"><%= t("app.admin.features.index.default") %></th>
+        <th class="px-2 py-1"><%= t("app.admin.features.index.effective") %></th>
+        <th class="px-2 py-1"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @features.each do |name| %>
+        <% override = @overrides[name.to_s] %>
+        <% default = Feature.features.fetch(name).to_b %>
+        <% effective = override ? override.enabled : default %>
+        <tr id="feature_<%= name %>" class="<%= cycle("bg-gray-100 dark:bg-gray-600", "bg-white dark:bg-gray-900") %>">
+          <td class="px-2 py-1"><%= name %></td>
+          <td class="px-2 py-1"><%= t("app.admin.features.index.#{default ? "on" : "off"}") %></td>
+          <td class="px-2 py-1"><%= t("app.admin.features.index.#{effective ? "on" : "off"}") %></td>
+          <td class="px-2 py-1">
+            <%= form_with url: admin_feature_path(name), method: :patch, class: "flex items-center gap-2" do %>
+              <%= select_tag :enabled,
+                options_for_select([[t("app.admin.features.index.on"), true], [t("app.admin.features.index.off"), false]], effective) %>
+              <%= submit_tag t("app.admin.save"), class: "cursor-pointer font-bold" %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

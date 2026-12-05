@@ -24,6 +24,9 @@ class Feature
     end
 
     def enabled?(feature)
+      admin_override = feature_flag_override(feature)
+      return admin_override unless admin_override.nil?
+
       feature_value = if defined?(Current)
         Current.user&.feature&.dig(feature.to_s)
       end
@@ -45,6 +48,24 @@ class Feature
       else
         super
       end
+    end
+
+    private
+
+    def feature_flag_override(feature)
+      return nil unless feature_flags_table_exists?
+
+      FeatureFlag.find_by(name: feature.to_s)&.enabled
+    rescue ActiveRecord::NoDatabaseError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid
+      nil
+    end
+
+    def feature_flags_table_exists?
+      return false unless defined?(FeatureFlag)
+
+      ActiveRecord::Base.connection.data_source_exists?(FeatureFlag.table_name)
+    rescue ActiveRecord::NoDatabaseError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid
+      false
     end
   end
 end
