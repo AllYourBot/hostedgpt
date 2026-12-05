@@ -342,4 +342,115 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-role='empty-bookmarks']"
   end
+
+  test "reacting to an owned conversation stores the reaction and answers 204" do
+    assert_difference "Reaction.count", 1 do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :no_content
+    assert @conversation.reacted?(@conversation.user, "👍")
+  end
+
+  test "unreacting removes the reaction and answers 204" do
+    @conversation.react!(@conversation.user, "👍")
+
+    assert_difference "Reaction.count", -1 do
+      post unreact_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :no_content
+    assert_not @conversation.reacted?(@conversation.user, "👍")
+  end
+
+  test "reacting twice leaves one reaction and succeeds both times" do
+    post react_conversation_url(@conversation), params: { emoji: "👍" }
+    assert_response :no_content
+
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :no_content
+    assert_equal 1, Reaction.count
+  end
+
+  test "a blank emoji answers 422 and stores nothing" do
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(@conversation), params: { emoji: "" }
+    end
+
+    assert_response :unprocessable_content
+  end
+
+  test "an emoji outside the fixed set answers 422 and stores nothing" do
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(@conversation), params: { emoji: "🚀" }
+    end
+
+    assert_response :unprocessable_content
+  end
+
+  test "unreacting with an emoji outside the fixed set answers 422" do
+    @conversation.react!(@conversation.user, "👍")
+
+    assert_no_difference "Reaction.count" do
+      post unreact_conversation_url(@conversation), params: { emoji: "🚀" }
+    end
+
+    assert_response :unprocessable_content
+    assert @conversation.reacted?(@conversation.user, "👍")
+  end
+
+  test "reacting to another user's conversation is a 404 and stores nothing" do
+    foreign = conversations(:debugging)
+
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(foreign), params: { emoji: "👍" }
+    end
+
+    assert_response :not_found
+  end
+
+  test "reacting to a missing conversation is a 404" do
+    post react_conversation_url(0), params: { emoji: "👍" }
+
+    assert_response :not_found
+  end
+
+  test "unauthenticated react answers 401 without redirecting" do
+    reset!
+
+    post react_conversation_url(@conversation), params: { emoji: "👍" }
+
+    assert_response :unauthorized
+    assert_not @conversation.reacted?(@conversation.user, "👍")
+  end
+
+  test "reacting leaves updated_at and pin state untouched" do
+    @conversation.pin!
+    original_position = @conversation.pin_position
+
+    assert_no_changes -> { @conversation.reload.updated_at } do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_equal original_position, @conversation.reload.pin_position
+  end
+
+  test "react and unreact answer 404 when the feature is off" do
+    FeatureFlag.create!(name: "chat_reactions", enabled: false)
+
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+    assert_response :not_found
+
+    @conversation.react!(@conversation.user, "👍")
+
+    assert_no_difference "Reaction.count" do
+      post unreact_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+    assert_response :not_found
+  end
 end

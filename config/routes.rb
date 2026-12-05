@@ -15,6 +15,8 @@ Rails.application.routes.draw do
     member do
       post :bookmark
       post :unbookmark
+      post :react
+      post :unreact
     end
   end
 

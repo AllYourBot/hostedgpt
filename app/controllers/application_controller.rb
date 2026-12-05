@@ -52,6 +52,17 @@ class ApplicationController < ActionController::Base
     @nav_assistants = Current.user.assistants.ordered
   end
 
+  # Both reaction endpoints answer identically: 204 on success, 422 on a blank or non-set emoji.
+  # One helper so react and unreact cannot drift apart.
+  def answer_react
+    return head :unprocessable_content unless Reaction::EMOJIS.include?(params[:emoji])
+
+    yield
+    head :no_content
+  rescue ActiveRecord::RecordInvalid
+    head :unprocessable_content
+  end
+
   def set_system_ivars
     @system_ivars = public_ivars
   end
