@@ -93,6 +93,13 @@ class Settings::LanguageModelsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "form labels the image and PDF checkboxes as upload support" do
+    get new_settings_language_model_url
+    assert_response :success
+    assert_select "label[for=language_model_supports_images]", "Supports Image Upload?", "Image checkbox label should say it is about uploads"
+    assert_select "label[for=language_model_supports_pdf]", "Supports PDF Upload?", "PDF checkbox label should say it is about uploads"
+  end
+
   test "edit should have supports_tools checkbox checked" do
     get edit_settings_language_model_url(@language_model)
     assert_response :success
