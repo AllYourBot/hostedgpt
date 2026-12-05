@@ -1,0 +1,54 @@
+<%# locals: (conversation:) %>
+<%# The sidebar conversation picker: a smiley trigger opens a panel of the emojis the owner
+    has not selected yet. Selected emojis render as chips beside it (see _chips), and each
+    chip removes its emoji. No counts: conversations are private, so a count is always 0/1. %>
+<% selected_emojis = conversation.user_emojis(conversation.user) %>
+<div data-controller="emoji-picker"
+  data-emoji-picker-react-url-value="<%= react_conversation_path(conversation) %>"
+  data-emoji-picker-unreact-url-value="<%= unreact_conversation_path(conversation) %>"
+  data-emoji-picker-unreact-label-value="<%= t("app.conversations.ui.unreact") %>"
+  data-action="click@document->emoji-picker#close"
+  class="relative flex items-center gap-1"
+>
+  <%= button_tag type: "button",
+    class: "flex cursor-pointer items-center hover:text-gray-900 dark:hover:text-white",
+    title: t("app.conversations.ui.react"),
+    aria: {
+      label: t("app.conversations.ui.react"),
+      expanded: "false",
+      controls: "#{dom_id(conversation)}-reaction-panel",
+    },
+    data: {
+      role: "react-conversation",
+      action: "click->emoji-picker#toggle",
+      emoji_picker_target: "button",
+    } do %>
+    <%= icon "face-smile", variant: :outline, size: 16, class: "text-gray-500 dark:text-gray-300" %>
+  <% end %>
+
+  <div id="<%= dom_id(conversation) %>-reaction-panel"
+    data-emoji-picker-target="panel"
+    data-role="reaction-panel"
+    data-action="keydown->emoji-picker#navigate"
+    class="absolute bottom-6 left-0 z-10 hidden flex gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-600 dark:bg-gray-700"
+    role="group"
+    aria-label="<%= t("app.conversations.ui.reactions") %>"
+  >
+    <% Reaction::EMOJIS.each do |emoji| %>
+      <% reacted = selected_emojis.include?(emoji) %>
+      <%= button_tag emoji,
+        type: "button",
+        class: "cursor-pointer px-1 hover:scale-125 #{'hidden' if reacted}",
+        title: emoji,
+        aria: { label: emoji },
+        data: {
+          role: "react-emoji-conversation",
+          action: "click->emoji-picker#select",
+          emoji: emoji,
+          reacted: reacted.to_s,
+        } %>
+    <% end %>
+  </div>
+
+  <%= render "reactions/chips", conversation: conversation %>
+</div>

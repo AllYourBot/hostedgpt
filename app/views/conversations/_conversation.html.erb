@@ -49,7 +49,15 @@
       }
     %>
 
-    <div class="items-center hidden gap-2 pl-2 relationship:flex group-hover:flex group-focus-within:flex">
+    <% if chat_reactions_enabled? %>
+      <div class="flex items-center pl-1">
+        <%= render "reactions/picker", conversation: conversation %>
+      </div>
+    <% end %>
+
+    <%# Always laid out (invisible, not hidden): revealing on hover must not reflow the row,
+        or the picker shifts out from under the cursor and the click lands on the menu instead. %>
+    <div class="items-center invisible gap-2 pl-2 relationship:visible group-hover:visible group-focus-within:visible">
       <% unless bookmarked %>
         <span id="<%= dom_id(conversation) %>-bookmark"><%= bookmark_toggle %></span>
       <% end %>

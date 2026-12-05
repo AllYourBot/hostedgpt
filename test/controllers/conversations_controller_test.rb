@@ -63,7 +63,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#conversation-#{@conversation.id} > ##{dom_id(@conversation)}-bookmark:first-child [data-role='unbookmark']", 1,
       "A bookmarked row should always show its solid ribbon, to the left of the title"
-    assert_select "#conversation-#{unbookmarked.id} > div.hidden ##{dom_id(unbookmarked)}-bookmark [data-role='bookmark']", 1,
+    assert_select "#conversation-#{unbookmarked.id} > div.invisible ##{dom_id(unbookmarked)}-bookmark [data-role='bookmark']", 1,
       "An unbookmarked row should only show its outline ribbon among the hover actions on the right"
   end
 
@@ -452,5 +452,43 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
       post unreact_conversation_url(@conversation), params: { emoji: "👍" }
     end
     assert_response :not_found
+  end
+
+  test "index preloads reactions for pinned and time-grouped conversations" do
+    @conversation.pin!
+    @conversation.react!(@conversation.user, "👍")
+    conversations(:ruby_version).react!(@conversation.user, "🎉")
+
+    get_nav_conversations
+
+    assert_response :success
+    assert assigns(:pinned_conversations).all? { |conversation| conversation.association(:reactions).loaded? }
+    assert assigns(:nav_conversations).values.flatten.all? { |conversation| conversation.association(:reactions).loaded? }
+  end
+
+  test "index renders the reaction picker and the owner's selected chips" do
+    @conversation.react!(@conversation.user, "👍")
+
+    get_nav_conversations
+
+    assert_response :success
+    assert_select "#conversation-#{@conversation.id} [data-controller='emoji-picker']", count: 1
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='👍']", count: 1
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='🎉']", count: 0
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='👍'].hidden", count: 1
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='🎉']:not(.hidden)", count: 1
+    assert_select "#conversation-#{@conversation.id} [data-role='react-conversation'][aria-label='React'][aria-expanded='false'][aria-controls='conversation_#{@conversation.id}-reaction-panel']", count: 1
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'][role='group'][aria-label='Reactions']", count: 1
+    assert_select "#conversation-#{@conversation.id} [data-role='react-emoji-conversation'][data-emoji='🎉'][aria-label='🎉']", count: 1
+  end
+
+  test "index renders no reaction picker when the feature is off" do
+    FeatureFlag.create!(name: "chat_reactions", enabled: false)
+
+    get_nav_conversations
+
+    assert_response :success
+    assert_select "[data-controller='emoji-picker']", count: 0
+    assert_select "[data-role='reaction-chips']", count: 0
   end
 end

@@ -10,6 +10,13 @@ module ApplicationHelper
 
   def square_size_classes(size) = SQUARE_SIZE_CLASSES.fetch(size)
 
+  # The sidebar renders a row per conversation; resolve the reaction flag once per request
+  # instead of querying the admin override for every row.
+  def chat_reactions_enabled?
+    @chat_reactions_enabled = Feature.chat_reactions? unless defined?(@chat_reactions_enabled)
+    @chat_reactions_enabled
+  end
+
   def at_most_two_initials(initials)
     return initials if initials.nil? || initials.length <= 2
     initials[0] + initials[-1]

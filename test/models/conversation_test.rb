@@ -428,4 +428,12 @@ class ConversationTest < ActiveSupport::TestCase
       conversation.destroy
     end
   end
+
+  test "grouped_by_increasing_time_interval_for_user preloads reactions" do
+    grouped = Conversation.grouped_by_increasing_time_interval_for_user(users(:keith))
+    conversations = grouped.values.flatten
+
+    assert conversations.any?
+    assert conversations.all? { |conversation| conversation.association(:reactions).loaded? }
+  end
 end
