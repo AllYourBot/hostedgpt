@@ -319,4 +319,113 @@ class ConversationTest < ActiveSupport::TestCase
       users(:keith).conversations.reposition([pinned.id])
     end
   end
+
+  test "#react! is idempotent" do
+    conversation = conversations(:greeting)
+
+    conversation.react!(users(:keith), "👍")
+    conversation.react!(users(:keith), "👍")
+
+    assert_equal 1, conversation.reactions.count
+  end
+
+  test "#react! rescues a unique race and returns the existing reaction" do
+    conversation = conversations(:greeting)
+    existing = conversation.react!(users(:keith), "👍")
+
+    fake = Object.new
+    fake.define_singleton_method(:find_or_create_by!) { |*| raise ActiveRecord::RecordNotUnique }
+    fake.define_singleton_method(:find_by!) { |*| existing }
+
+    conversation.stub(:reactions, fake) do
+      assert_equal existing, conversation.react!(users(:keith), "👍")
+    end
+  end
+
+  test "#unreact! removes only the target emoji" do
+    conversation = conversations(:greeting)
+    keith = users(:keith)
+    conversation.react!(keith, "👍")
+    conversation.react!(keith, "🎉")
+
+    conversation.unreact!(keith, "👍")
+
+    assert_equal ["🎉"], conversation.user_emojis(keith)
+  end
+
+  test "#unreact! does not delete another user's reaction" do
+    conversation = conversations(:greeting)
+    conversation.react!(users(:keith), "👍")
+    conversation.react!(users(:rob), "👍")
+
+    conversation.unreact!(users(:keith), "👍")
+
+    assert conversation.reacted?(users(:rob), "👍")
+  end
+
+  test "#unreact! is a no-op when the reaction is absent" do
+    conversation = conversations(:greeting)
+
+    assert_nothing_raised { conversation.unreact!(users(:keith), "👍") }
+  end
+
+  test "#reacted? and #user_emojis read the preloaded association without querying" do
+    conversation = conversations(:greeting)
+    keith = users(:keith)
+    conversation.react!(keith, "👍")
+    conversation.react!(keith, "🎉")
+    conversation.reactions.reload
+
+    queries = 0
+    counter = ->(_name, _start, _finish, _id, payload) {
+      queries += 1 unless payload[:name] == "SCHEMA" || payload[:cached]
+    }
+
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+      assert conversation.reacted?(keith, "👍")
+      assert_equal %w[👍 🎉].sort, conversation.user_emojis(keith).sort
+    end
+
+    assert_equal 0, queries
+  end
+
+  test "#reacted? and #user_emojis query when the association is not preloaded" do
+    conversation = conversations(:greeting)
+    keith = users(:keith)
+    conversation.react!(keith, "👍")
+
+    fresh = Conversation.find(conversation.id)
+
+    assert fresh.reacted?(keith, "👍")
+    assert_equal ["👍"], fresh.user_emojis(keith)
+  end
+
+  test "#user_emojis and #reacted? handle a nil user" do
+    conversation = conversations(:greeting)
+
+    assert_equal [], conversation.user_emojis(nil)
+    assert_not conversation.reacted?(nil, "👍")
+  end
+
+  test "reacting does not touch the conversation or its bookmarks" do
+    conversation = conversations(:greeting)
+    keith = users(:keith)
+    bookmark = conversation.bookmark!(keith)
+
+    assert_no_changes -> { conversation.reload.updated_at } do
+      conversation.react!(keith, "👍")
+    end
+
+    assert conversation.bookmarked?(keith)
+    assert Bookmark.exists?(bookmark.id)
+  end
+
+  test "destroying the conversation destroys its reactions" do
+    conversation = conversations(:greeting)
+    conversation.react!(users(:keith), "👍")
+
+    assert_difference "Reaction.count", -1 do
+      conversation.destroy
+    end
+  end
 end

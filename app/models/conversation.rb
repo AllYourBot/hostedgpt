@@ -8,6 +8,7 @@ class Conversation < ApplicationRecord
   has_many :messages, dependent: :destroy
   has_many :runs, dependent: :destroy
   has_many :steps, dependent: :destroy
+  has_many :reactions, dependent: :destroy
   belongs_to :last_assistant_message, class_name: "Message", inverse_of: :conversation, optional: true
 
   before_create :generate_share_token
@@ -121,6 +122,42 @@ class Conversation < ApplicationRecord
     return false unless unread?
 
     update_column(:unread, false)
+  end
+
+  # Reactions are per-user membership rows, so the sidebar renders the current user's selection.
+  # Reads use the preloaded rows when the caller already loaded them (no per-row query), and fall
+  # back to a scoped query everywhere else.
+  def user_emojis(reacting_user = Current.user)
+    return [] if reacting_user.nil?
+
+    if reactions.loaded?
+      reactions.select { |reaction| reaction.user_id == reacting_user.id }.map(&:emoji)
+    else
+      reactions.reacted_for(reacting_user).pluck(:emoji)
+    end
+  end
+
+  def reacted?(reacting_user, emoji)
+    return false if reacting_user.nil?
+
+    if reactions.loaded?
+      reactions.any? { |reaction| reaction.user_id == reacting_user.id && reaction.emoji == emoji }
+    else
+      reactions.reacted_for(reacting_user).exists?(emoji: emoji)
+    end
+  end
+
+  # Idempotent: reacting twice leaves a single row. The find runs first so a double click never
+  # touches the database twice; the RecordNotUnique rescue covers the concurrent-insert window.
+  # Toggling never touches the conversation, so it cannot disturb sidebar order.
+  def react!(reacting_user, emoji)
+    reactions.find_or_create_by!(user: reacting_user, emoji: emoji)
+  rescue ActiveRecord::RecordNotUnique
+    reactions.find_by!(user: reacting_user, emoji: emoji)
+  end
+
+  def unreact!(reacting_user, emoji)
+    reactions.reacted_for(reacting_user).where(emoji: emoji).destroy_all
   end
 
   private

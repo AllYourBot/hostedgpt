@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -302,6 +302,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
     t.index ["personable_type", "personable_id"], name: "index_people_on_personable"
   end
 
+  create_table "reactions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "conversation_id", null: false
+    t.string "emoji", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_reactions_on_conversation_id"
+    t.index ["user_id", "conversation_id", "emoji"], name: "index_reactions_on_user_conversation_and_emoji", unique: true
+    t.index ["user_id"], name: "index_reactions_on_user_id"
+  end
+
   create_table "replies", force: :cascade do |t|
     t.text "content"
     t.datetime "created_at", null: false
@@ -536,6 +547,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
   add_foreign_key "messages", "documents", column: "content_document_id"
   add_foreign_key "messages", "runs"
   add_foreign_key "notes", "chats"
+  add_foreign_key "reactions", "conversations"
+  add_foreign_key "reactions", "users"
   add_foreign_key "replies", "notes"
   add_foreign_key "runs", "assistants"
   add_foreign_key "runs", "conversations"
