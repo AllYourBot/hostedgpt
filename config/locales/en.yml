@@ -616,6 +616,8 @@ en:
         reset_error: "There was an error resetting your password"
       conversations:
         deleted: "Deleted conversation"
+      share_links:
+        reset: "Link reset. The old link no longer works."
       language_models:
         saved: "Saved"
         tested: "Tested: %{answer}"
@@ -660,6 +662,9 @@ en:
       copy: "Copy"
       copied: "Copied to clipboard!"
       warning: "Anyone with this link can view this conversation. Be careful not to share sensitive information."
+      reset: "Reset link"
+      reset_description: "Resetting the link stops the current one from working and gives this conversation a new one."
+      confirm_reset: "Reset the link? Anyone you shared the current link with will no longer be able to view this conversation."
       close: "Close"
     layouts:
       alerts:

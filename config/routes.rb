@@ -11,6 +11,7 @@ Rails.application.routes.draw do
   resources :conversations, only: [:index, :show, :edit, :update, :destroy] do
     resources :messages, only: [:index]
     resource :pin, only: [:create, :destroy]
+    resource :share_link, only: :destroy
     post :reorder, on: :collection
     member do
       post :bookmark
