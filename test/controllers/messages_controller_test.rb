@@ -249,6 +249,22 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
       "Cancel should come back to the viewed version"
   end
 
+  test "edit of an ASSISTANT's reply offers only Save, which changes the reply in place and keeps the viewed version" do
+    reply = messages(:yes_i_do)
+
+    get edit_assistant_message_url(reply.assistant, reply, version: 1)
+    assert_response :success
+
+    assert_select "form[action=?] input[name='_method'][value='patch']", message_path(reply, version: 1), { count: 1 },
+      "The form itself should patch the reply, so the keyboard shortcut saves it too"
+    assert_select "textarea#edit-message-#{reply.id}", { text: reply.content_text, count: 1 }, "The reply's text should be in the edit box"
+    assert_select "[data-role='save-in-place']", { count: 1 }, "Save should be offered"
+    assert_select "[data-role='save']", { count: 0 }, "A reply should not offer Save & Submit"
+    assert_select "input[name='message[branched]']", { count: 0 }, "A reply's form should not carry the branching fields"
+    assert_select "a[data-role='cancel'][href=?]", message_path(reply, version: 1), { count: 1 },
+      "Cancel should come back to the viewed version"
+  end
+
   test "should create message when conversation_id is provided" do
     assert_difference "Message.count", 2 do
       post assistant_messages_url(@assistant), params: { message: { conversation_id: @message.conversation_id, content_text: @message.content_text } }
@@ -430,6 +446,32 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "textarea#edit-message-#{message.id}", { count: 1 }, "The edit form should be shown again"
   end
 
+  test "update saves an edit to an ASSISTANT's reply in place, keeping the rest of the conversation" do
+    reply = messages(:yes_i_do)
+
+    assert_no_difference "Message.count", "Saving a reply should not add a new version" do
+      assert_no_enqueued_jobs only: GetNextAIMessageJob do
+        patch message_url(reply, version: 1), params: { message: { content_text: "Yes, I can hear you." } }
+      end
+    end
+    assert_redirected_to conversation_messages_url(reply.conversation, version: 1), "Saving should come back to the viewed version"
+
+    reply.reload
+    assert_equal "Yes, I can hear you.", reply.content_text, "The edited reply should be saved"
+    assert_equal [1, 1], [reply.index, reply.version], "The reply should stay where it was in the conversation"
+  end
+
+  test "update with BLANK text for an ASSISTANT's reply saves nothing and shows the edit form again" do
+    reply = messages(:yes_i_do)
+    original_text = reply.content_text
+
+    patch message_url(reply, version: 1), params: { message: { content_text: "" } }
+    assert_response :unprocessable_content
+
+    assert_equal original_text, reply.reload.content_text, "A blank edit should not empty the reply"
+    assert_select "textarea#edit-message-#{reply.id}", { count: 1 }, "The edit form should be shown again"
+  end
+
   test "update STOPS a reply by saving its cancelled_at" do
     message = messages(:im_a_bot)
 
@@ -438,6 +480,28 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
 
     assert_not_nil message.reload.cancelled_at, "The reply should be marked as stopped"
     assert_equal message, @user.reload.last_cancelled_message, "The user should be recorded as stopping this reply"
+  end
+
+  test "index shows an edit link on an assistant's FINISHED reply that keeps the viewed version" do
+    reply = messages(:yes_i_do)
+
+    get conversation_messages_url(@conversation, version: 1)
+
+    assert_select "#message_#{reply.id} a[data-role='reply-edit'][href=?]", edit_assistant_message_path(reply.assistant, reply, version: 1),
+      { count: 1 }, "A finished reply should have an edit link"
+    assert_select "#message_#{reply.id} [data-role='message-edit']", { count: 0 },
+      "The reply's link must not be a message-edit link, which ↑ in the composer opens for the user's last message"
+  end
+
+  test "index shows NO edit link on a reply STILL being written" do
+    @conversation.messages.create! role: :user, content_text: "You there?", assistant: @assistant
+    reply = @conversation.latest_message_for_version(:latest)
+    assert reply.assistant? && reply.content_text.nil?, "The latest message should be the reply waiting to be written"
+
+    get conversation_messages_url(@conversation, version: 1)
+
+    assert_select "#message_#{reply.id}", { count: 1 }, "The reply being written should be on the page"
+    assert_select "#message_#{reply.id} [data-role='reply-edit']", { count: 0 }, "A reply still being written should not be editable"
   end
 
   test "index shows a retry button for a message which failed to generate" do
