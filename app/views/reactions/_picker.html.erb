@@ -2,7 +2,7 @@
 <%# The sidebar conversation picker: a smiley trigger opens a panel of the emojis the owner
     has not selected yet. Selected emojis render as chips beside it (see _chips), and each
     chip removes its emoji. No counts: conversations are private, so a count is always 0/1. %>
-<% selected_emojis = conversation.user_emojis(conversation.user) %>
+<% selected_emojis = conversation.user_emojis %>
 <div data-controller="emoji-picker"
   data-emoji-picker-react-url-value="<%= react_conversation_path(conversation) %>"
   data-emoji-picker-unreact-url-value="<%= unreact_conversation_path(conversation) %>"
@@ -50,5 +50,5 @@
     <% end %>
   </div>
 
-  <%= render "reactions/chips", conversation: conversation %>
+  <%= render "reactions/chips", selected_emojis: selected_emojis %>
 </div>

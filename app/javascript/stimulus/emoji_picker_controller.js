@@ -10,7 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 // document-level close does not shut the panel in the same click that opened it.
 
 export default class extends Controller {
-  static targets = ["button", "panel", "chips"]
+  static targets = ["button", "panel", "chips", "chipTemplate"]
   static values = { reactUrl: String, unreactUrl: String, unreactLabel: String }
 
   toggle(event) {
@@ -100,14 +100,9 @@ export default class extends Controller {
   }
 
   #addChip(emoji) {
-    const chip = document.createElement("button")
-    chip.type = "button"
-    chip.dataset.action = "click->emoji-picker#select"
+    const chip = this.chipTemplateTarget.content.firstElementChild.cloneNode(true)
     chip.dataset.emoji = emoji
-    chip.dataset.reacted = "true"
     chip.dataset.emojiChip = emoji
-    chip.dataset.role = "react-chip-conversation"
-    chip.className = "cursor-pointer rounded px-0.5 text-sm leading-none hover:scale-125"
     chip.textContent = emoji
     chip.setAttribute("aria-label", `${emoji} ${this.unreactLabelValue}`)
     this.chipsTarget.append(chip)

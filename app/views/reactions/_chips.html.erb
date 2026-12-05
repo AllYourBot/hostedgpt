@@ -1,12 +1,14 @@
-<%# locals: (conversation:) %>
+<%# locals: (selected_emojis:) %>
 <%# Selected emojis are themselves the removal affordance: each chip is a toggle that posts
     unreact for its emoji. Rendered from the conversation owner's membership rows, so a
-    server re-render always shows the state that actually stuck. %>
+    server re-render always shows the state that actually stuck. The template is the one
+    source of truth for a chip's markup; the picker clones it when adding a chip optimistically. %>
+<% chip_classes = "cursor-pointer rounded px-0.5 text-sm leading-none hover:scale-125" %>
 <span data-emoji-picker-target="chips" data-role="reaction-chips" class="flex items-center gap-0.5">
-  <% conversation.user_emojis(conversation.user).each do |emoji| %>
+  <% selected_emojis.each do |emoji| %>
     <%= button_tag emoji,
       type: "button",
-      class: "cursor-pointer rounded px-0.5 text-sm leading-none hover:scale-125",
+      class: chip_classes,
       title: t("app.conversations.ui.unreact"),
       aria: { label: "#{emoji} #{t("app.conversations.ui.unreact")}" },
       data: {
@@ -18,3 +20,11 @@
       } %>
   <% end %>
 </span>
+<template data-emoji-picker-target="chipTemplate">
+  <button type="button"
+    class="<%= chip_classes %>"
+    title="<%= t("app.conversations.ui.unreact") %>"
+    data-action="click->emoji-picker#select"
+    data-reacted="true"
+    data-role="react-chip-conversation"></button>
+</template>

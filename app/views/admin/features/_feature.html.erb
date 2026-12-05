@@ -1,0 +1,16 @@
+<%# locals: (feature:) %>
+<% override = @overrides[feature.to_s] %>
+<% default = Feature.features.fetch(feature).to_b %>
+<% effective = override ? override.enabled : default %>
+<tr id="feature_<%= feature %>" class="<%= cycle("bg-gray-100 dark:bg-gray-600", "bg-white dark:bg-gray-900") %>">
+  <td class="px-2 py-1"><%= feature %></td>
+  <td class="px-2 py-1"><%= t("app.admin.features.index.#{default ? "on" : "off"}") %></td>
+  <td class="px-2 py-1"><%= t("app.admin.features.index.#{effective ? "on" : "off"}") %></td>
+  <td class="px-2 py-1">
+    <%= form_with url: admin_feature_path(feature), method: :patch, class: "flex items-center gap-2" do %>
+      <%= select_tag :enabled,
+        options_for_select([[t("app.admin.features.index.on"), true], [t("app.admin.features.index.off"), false]], effective) %>
+      <%= submit_tag t("app.admin.save"), class: "cursor-pointer font-bold" %>
+    <% end %>
+  </td>
+</tr>
