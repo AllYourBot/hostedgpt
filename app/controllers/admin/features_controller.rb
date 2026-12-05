@@ -1,7 +1,9 @@
 class Admin::FeaturesController < Admin::ApplicationController
+  ADMIN_VISIBLE_FEATURES = [:chat_reactions].freeze
+
   def index
     @overrides = FeatureFlag.all.index_by(&:name)
-    @features = Feature.features.keys.sort
+    @features = Feature.features.keys.select { |name| ADMIN_VISIBLE_FEATURES.include?(name) }.sort
   end
 
   def update

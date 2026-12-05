@@ -6,11 +6,14 @@ class Admin::FeaturesControllerTest < ActionDispatch::IntegrationTest
     @user = users(:rob)
   end
 
-  test "should list every feature for an admin" do
+  test "should list only the reactions feature for an admin" do
     login_as @admin
     get admin_features_url
     assert_response :success
+    assert_select "#features tbody tr", 1
     assert_select "#features tr#feature_chat_reactions", 1, "The reactions feature should be listed"
+    assert_select "input[type='checkbox'][name='enabled'][id='enabled_chat_reactions'][checked]", 1
+    assert_select "input[type='hidden'][name='enabled'][value='false']", 1
   end
 
   test "should return not found for index when user IS NOT an admin" do

@@ -9,9 +9,13 @@ class ReactionsTest < ApplicationSystemTestCase
     login_as(user)
     visit root_path
 
-    assert_selector("#conversation-#{conversation.id} [data-role='react-conversation']")
+    row = find("#conversation-#{conversation.id}")
     assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='🎉']")
     assert_no_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+    assert_no_selector("#conversation-#{conversation.id} [data-role='react-conversation']")
+
+    row.hover
+    assert_selector("#conversation-#{conversation.id} [data-role='react-conversation']")
   end
 
   test "selecting an emoji adds a chip and clicking the chip removes it, without a reload" do
@@ -25,6 +29,7 @@ class ReactionsTest < ApplicationSystemTestCase
     assert_no_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
 
     path_before = current_path
+    row.hover
     row.find("[data-role='react-conversation']").click
     row.find("[data-role='react-emoji-conversation'][data-emoji='👍']").click
 
@@ -62,6 +67,7 @@ class ReactionsTest < ApplicationSystemTestCase
     JS
 
     row = find("#conversation-#{conversation.id}")
+    row.hover
     row.find("[data-role='react-conversation']").click
     row.find("[data-role='react-emoji-conversation'][data-emoji='👍']").click
 
@@ -93,6 +99,28 @@ class ReactionsTest < ApplicationSystemTestCase
     assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='🎉']")
   end
 
+  test "the panel stays inside the sidebar instead of clipping under the chat column" do
+    user = users(:keith)
+    conversation = conversations(:greeting)
+
+    login_as(user)
+    visit root_path
+
+    row = find("#conversation-#{conversation.id}")
+    row.hover
+    row.find("[data-role='react-conversation']").click
+
+    inside = page.evaluate_script(<<~JS)
+      (() => {
+        const panel = document.querySelector("#conversation-#{conversation.id} [data-role='reaction-panel']").getBoundingClientRect()
+        const sidebar = document.querySelector("#nav-column").getBoundingClientRect()
+        return panel.left >= sidebar.left && panel.right <= sidebar.right
+      })()
+    JS
+
+    assert inside, "the reaction panel should stay within the sidebar"
+  end
+
   test "opening a second picker closes the first" do
     user = users(:keith)
     first = conversations(:greeting)
@@ -101,12 +129,16 @@ class ReactionsTest < ApplicationSystemTestCase
     login_as(user)
     visit root_path
 
-    find("#conversation-#{first.id} [data-role='react-conversation']").click
+    first_row = find("#conversation-#{first.id}")
+    first_row.hover
+    first_row.find("[data-role='react-conversation']").click
     assert_selector("#conversation-#{first.id} [data-role='reaction-panel']:not(.hidden)")
 
-    find("#conversation-#{second.id} [data-role='react-conversation']").click
+    second_row = find("#conversation-#{second.id}")
+    second_row.hover
+    second_row.find("[data-role='react-conversation']").click
     assert_selector("#conversation-#{second.id} [data-role='reaction-panel']:not(.hidden)")
-    assert_no_selector("#conversation-#{first.id} [data-role='reaction-panel']:not(.hidden)")
+    assert_no_selector("#conversation-#{first.id} [data-role='reaction-panel']:not(.hidden)", visible: :all)
   end
 
   test "keyboard-only use opens, navigates, selects, and closes the picker" do
@@ -116,7 +148,13 @@ class ReactionsTest < ApplicationSystemTestCase
     login_as(user)
     visit root_path
 
-    trigger = find("#conversation-#{conversation.id} [data-role='react-conversation']")
+    row = find("#conversation-#{conversation.id}")
+    title = row.find("[data-role='title']")
+    page.execute_script("arguments[0].focus()", title)
+    page.send_keys(:tab)
+
+    trigger = row.find("[data-role='react-conversation']")
+    assert_equal trigger, page.active_element
     trigger.send_keys(:enter)
 
     assert_selector("#conversation-#{conversation.id} [data-role='reaction-panel']:not(.hidden)")
@@ -156,7 +194,7 @@ class ReactionsTest < ApplicationSystemTestCase
     assert_selector("#nav-column", visible: true)
 
     row = find("#conversation-#{conversation.id}")
-    # The trigger lives in an always-visible slot, so a touch user never has to hover.
+    # Below the md breakpoint the trigger stays visible, so a touch user never has to hover.
     row.find("[data-role='react-conversation']").click
     assert_selector("#conversation-#{conversation.id} [data-role='reaction-panel']:not(.hidden)")
 
