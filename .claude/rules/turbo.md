@@ -110,6 +110,10 @@ Turbo Drive intercepts same-page `#fragment` link clicks and updates the URL via
 <%= link_to label, "#message-#{message.id}", data: {turbo: false} %>
 ```
 
+## A form inside an open `<dialog>` must close it before a morph
+
+A `_top` form submission that redirects back to the same page refreshes it with a morph, and the morph only removes the dialog's `open` attribute: the dialog stays modal in the top layer, invisible, and the whole page goes inert (clicks land on `<html>`). Close it as the submission starts with `turbo:submit-start->modal#close`, as the share modal's Reset link does.
+
 ## A page that must not come back on Back needs two directives
 
 `Cache-Control: no-store` (`no_store` in the controller) only governs the browser's cache/bfcache. Turbo keeps its own snapshot cache, and a restoration visit on Back renders that snapshot without asking the server, so the header alone changes nothing for a Turbo Drive navigation. Also add `<meta name="turbo-cache-control" content="no-cache">` to that page's `<head>` via `content_for :head` (the layout yields `:head`), scoped to the page rather than the layout.

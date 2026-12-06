@@ -5,19 +5,20 @@ export default class extends Controller {
   static outlets = [ "image-loader" ]
 
   open() {
-    let element
-
-    if (this.hasDialogTarget)
-      element = this.dialogTarget
-    else
-      element = this.element
-
-    element.showModal()
+    this.#dialog.showModal()
     this.imageLoaderOutlets.forEach(loader => loader.load())
+  }
+
+  close() {
+    this.#dialog.close()
   }
 
   keydownQuestionOpen(event) {
     if (event.key != '?' || !event.shiftKey || ["INPUT", "TEXTAREA"].includes(event.target.tagName)) return
     this.open()
+  }
+
+  get #dialog() {
+    return this.hasDialogTarget ? this.dialogTarget : this.element
   }
 }
