@@ -138,6 +138,18 @@ class ConversationsTest < ApplicationSystemTestCase
     end
   end
 
+  test "the share button opens the dialog for a conversation opened from the sidebar" do
+    find("#conversation-#{conversations(:greeting).id} a[data-role='title']").click
+    assert_current_path conversation_messages_path(conversations(:greeting)), ignore_query: true
+
+    find("#wide-header button", text: "Share").click
+
+    assert_visible "#share-modal", "Share should open the dialog after the sidebar swapped the conversation frame"
+    url = find("#share-modal input[data-share-target='urlInput']").value
+    assert url.end_with?(public_conversation_path(conversations(:greeting).reload.share_token)),
+      "The dialog should share the conversation that's open, not #{url}"
+  end
+
   private
 
   def on_a_narrow_screen
