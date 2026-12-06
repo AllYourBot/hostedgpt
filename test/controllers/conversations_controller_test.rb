@@ -427,6 +427,35 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_not @conversation.reacted?(@conversation.user, "👍")
   end
 
+  test "invalid bearer tokens answer 401 on react and unreact" do
+    reset!
+    headers = { "Authorization" => "Bearer #{clients(:keith_api).id}" }
+
+    post react_conversation_url(@conversation), params: { emoji: "👍" }, headers: headers
+    assert_response :unauthorized
+
+    post unreact_conversation_url(@conversation), params: { emoji: "👍" }, headers: headers
+    assert_response :unauthorized
+  end
+
+  test "unauthenticated react with forgery protection answers 401 before the CSRF check" do
+    reset!
+
+    with_forgery_protection do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :unauthorized
+  end
+
+  test "authenticated react still enforces CSRF" do
+    with_forgery_protection do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :unprocessable_content
+  end
+
   test "reacting leaves updated_at and pin state untouched" do
     @conversation.pin!
     original_position = @conversation.pin_position
@@ -490,5 +519,15 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-controller='emoji-picker']", count: 0
     assert_select "[data-role='reaction-chips']", count: 0
+  end
+
+  private
+
+  def with_forgery_protection
+    original = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = original
   end
 end

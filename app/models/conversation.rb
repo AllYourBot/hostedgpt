@@ -124,9 +124,6 @@ class Conversation < ApplicationRecord
     update_column(:unread, false)
   end
 
-  # Reactions are per-user membership rows, so the sidebar renders the current user's selection.
-  # Reads use the preloaded rows when the caller already loaded them (no per-row query), and fall
-  # back to a scoped query everywhere else.
   def user_emojis(reacting_user = Current.user)
     return [] if reacting_user.nil?
 
@@ -147,13 +144,15 @@ class Conversation < ApplicationRecord
     end
   end
 
-  # Idempotent: reacting twice leaves a single row. The find runs first so a double click never
-  # touches the database twice; the RecordNotUnique rescue covers the concurrent-insert window.
-  # Toggling never touches the conversation, so it cannot disturb sidebar order.
+  # The unique index collapses concurrent inserts to one row; reacting never touches the
+  # conversation, so it cannot disturb the updated_at-based sidebar order.
   def react!(reacting_user, emoji)
-    reactions.find_or_create_by!(user: reacting_user, emoji: emoji)
-  rescue ActiveRecord::RecordNotUnique
-    reactions.find_by!(user: reacting_user, emoji: emoji)
+    now = Time.current
+    reactions.insert_all(
+      [{ user_id: reacting_user.id, conversation_id: id, emoji: emoji, created_at: now, updated_at: now }],
+      unique_by: :index_reactions_on_user_conversation_and_emoji
+    )
+    reactions.find_by(user: reacting_user, emoji: emoji)
   end
 
   def unreact!(reacting_user, emoji)

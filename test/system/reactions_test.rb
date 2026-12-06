@@ -99,6 +99,150 @@ class ReactionsTest < ApplicationSystemTestCase
     assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='🎉']")
   end
 
+  test "rapid react and unreact stay serialized and the last click wins" do
+    user = users(:keith)
+    conversation = conversations(:greeting)
+
+    login_as(user)
+    visit root_path
+
+    page.execute_script(<<~JS)
+      window.__reactionFetchLog = []
+      const originalFetch = window.fetch
+      window.fetch = (url, options) => {
+        const path = String(url)
+        if (!path.endsWith("/react") && !path.endsWith("/unreact")) return originalFetch(url, options)
+
+        const entry = { path, start: performance.now(), end: null }
+        window.__reactionFetchLog.push(entry)
+        const delay = window.__reactionFetchLog.length === 1 ? 500 : 0
+
+        return new Promise((resolve, reject) => {
+          setTimeout(() => {
+            originalFetch(url, options).then((response) => {
+              entry.end = performance.now()
+              resolve(response)
+            }, (error) => {
+              entry.end = performance.now()
+              reject(error)
+            })
+          }, delay)
+        })
+      }
+    JS
+
+    row = find("#conversation-#{conversation.id}")
+    row.hover
+    row.find("[data-role='react-conversation']").click
+    row.find("[data-role='react-emoji-conversation'][data-emoji='👍']").click
+
+    assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+    row.find("[data-role='react-chip-conversation'][data-emoji='👍']").click
+    assert_no_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+
+    assert_true "both requests should complete", wait: 5 do
+      page.evaluate_script("window.__reactionFetchLog.length") == 2
+    end
+
+    log = page.evaluate_script("window.__reactionFetchLog")
+    assert_operator log[1]["start"], :>=, log[0]["end"], "the second request should start after the first finishes"
+    assert_true "the reaction should be gone", wait: 5 do
+      !conversation.reload.reacted?(user, "👍")
+    end
+    assert_no_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+  end
+
+  test "a stale failure does not overwrite newer intent" do
+    user = users(:keith)
+    conversation = conversations(:greeting)
+
+    login_as(user)
+    visit root_path
+
+    page.execute_script(<<~JS)
+      window.__failFirstReaction = null
+      window.__firstReaction = true
+      const originalFetch = window.fetch
+      window.fetch = (url, options) => {
+        if (String(url).endsWith("/react") && window.__firstReaction) {
+          window.__firstReaction = false
+          return new Promise((resolve) => {
+            window.__failFirstReaction = () => resolve(new Response(null, { status: 500 }))
+          })
+        }
+        return originalFetch(url, options)
+      }
+    JS
+
+    row = find("#conversation-#{conversation.id}")
+    row.hover
+    row.find("[data-role='react-conversation']").click
+    row.find("[data-role='react-emoji-conversation'][data-emoji='👍']").click
+    assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+    assert_true "the first reaction request should be waiting", wait: 3 do
+      page.evaluate_script("typeof window.__failFirstReaction === 'function'")
+    end
+
+    row.find("[data-role='react-chip-conversation'][data-emoji='👍']").click
+    assert_no_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+
+    row.hover
+    row.find("[data-role='react-conversation']").click
+    row.find("[data-role='react-emoji-conversation'][data-emoji='👍']").click
+    assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+
+    page.execute_script("window.__failFirstReaction()")
+
+    assert_true "the final intent should persist", wait: 5 do
+      conversation.reload.reacted?(user, "👍")
+    end
+    assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+  end
+
+  test "a pending reaction reconciles into a Turbo-replaced row" do
+    user = users(:keith)
+    conversation = conversations(:greeting)
+
+    login_as(user)
+    visit root_path
+
+    page.execute_script(<<~JS)
+      window.__releaseReaction = null
+      const originalFetch = window.fetch
+      window.fetch = (url, options) => {
+        if (!String(url).endsWith("/react")) return originalFetch(url, options)
+
+        return new Promise((resolve, reject) => {
+          window.__releaseReaction = () => originalFetch(url, options).then(resolve, reject)
+        })
+      }
+    JS
+
+    row = find("#conversation-#{conversation.id}")
+    row.hover
+    row.find("[data-role='react-conversation']").click
+    row.find("[data-role='react-emoji-conversation'][data-emoji='👍']").click
+
+    assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+    assert_true "the reaction request should be waiting", wait: 3 do
+      page.evaluate_script("typeof window.__releaseReaction === 'function'")
+    end
+
+    row = find("#conversation-#{conversation.id}")
+    row.hover
+    row.find("[data-role='bookmark']").click
+
+    assert_selector("#conversation-#{conversation.id} [data-role='unbookmark']")
+    assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+
+    page.execute_script("window.__releaseReaction()")
+
+    assert_true "the reaction should persist", wait: 5 do
+      conversation.reload.reacted?(user, "👍")
+    end
+    assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
+  end
+
   test "the panel stays inside the sidebar instead of clipping under the chat column" do
     user = users(:keith)
     conversation = conversations(:greeting)
@@ -177,6 +321,33 @@ class ReactionsTest < ApplicationSystemTestCase
     assert_selector("#conversation-#{conversation.id} [data-role='reaction-panel']:not(.hidden)")
 
     page.send_keys(:escape)
+    assert_no_selector("#conversation-#{conversation.id} [data-role='reaction-panel']:not(.hidden)")
+    assert_equal trigger, page.active_element
+  end
+
+  test "Escape closes a picker whose emojis are all selected" do
+    user = users(:keith)
+    conversation = conversations(:greeting)
+    Reaction::EMOJIS.each { |emoji| conversation.react!(user, emoji) }
+
+    login_as(user)
+    visit root_path
+
+    row = find("#conversation-#{conversation.id}")
+    title = row.find("[data-role='title']")
+    page.execute_script("arguments[0].focus()", title)
+    page.send_keys(:tab)
+
+    trigger = row.find("[data-role='react-conversation']")
+    assert_equal trigger, page.active_element
+    trigger.send_keys(:enter)
+
+    assert_selector("#conversation-#{conversation.id} [data-role='reaction-panel']:not(.hidden)")
+    assert_equal trigger, page.active_element
+    assert_no_selector("#conversation-#{conversation.id} [data-role='reaction-panel'] [data-emoji]:not(.hidden)")
+
+    page.send_keys(:escape)
+
     assert_no_selector("#conversation-#{conversation.id} [data-role='reaction-panel']:not(.hidden)")
     assert_equal trigger, page.active_element
   end

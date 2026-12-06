@@ -4,6 +4,7 @@ class ConversationsController < ApplicationController
   before_action :set_conversation, except: [:public_show, :bookmark, :unbookmark, :bookmarked_page, :react, :unreact]
   before_action :ensure_chat_reactions_enabled, only: [:react, :unreact]
   before_action :set_toggled_conversation, only: [:bookmark, :unbookmark, :react, :unreact]
+  prepend_before_action :authenticate_react_request, only: [:react, :unreact]
   before_action :set_nav_assistants, except: [:public_show, :bookmark, :unbookmark, :react, :unreact]
   allow_unauthenticated_access only: [:public_show]
 
@@ -97,9 +98,16 @@ class ConversationsController < ApplicationController
     head :not_found unless Feature.chat_reactions?
   end
 
+  # Run authentication before the CSRF check for the fetch-only reaction endpoints, so an
+  # unauthenticated stale page gets 401 instead of 422; authenticated posts still require CSRF.
+  def authenticate_react_request
+    require_authentication
+  end
+
   # The picker posts with fetch, so an unauthenticated reaction must answer 401 rather than
   # redirecting to login; the picker then reverts its optimistic state.
   def request_authentication
+    return if performed?
     return head :unauthorized if action_name.in?(%w[react unreact])
 
     super

@@ -1,9 +1,6 @@
 class CreateReactions < ActiveRecord::Migration[8.1]
   def change
-    # Conversation-scoped membership rows: a reaction belongs to exactly one conversation and one
-    # user, with no polymorphic target. The composite unique index is the idempotency guard; the
-    # per-column indexes t.references adds cover "my reactions" and "reactions on this conversation".
-    # No position column: reacting never touches order, unlike pinning.
+    # The composite unique index prevents duplicate reactions from concurrent inserts.
     create_table :reactions do |t|
       t.references :user, null: false, foreign_key: true
       t.references :conversation, null: false, foreign_key: true

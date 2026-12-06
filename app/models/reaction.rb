@@ -1,6 +1,4 @@
 class Reaction < ApplicationRecord
-  # The one place the fixed emoji set is declared: the picker and the server-side inclusion
-  # validation both read it, so the UI cannot drift from what the model accepts.
   EMOJIS = %w[👍 ❤️ 🎉 😄 🤔 👎].freeze
 
   belongs_to :user

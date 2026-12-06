@@ -1,17 +1,25 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Opens a small emoji panel for a conversation row and posts the chosen emoji without
-// navigating. Selected emojis render as chips beside the trigger; each chip is itself a
-// toggle that removes that reaction. The panel offers the emojis the user has not selected.
-//
 // The row lives inside a sortable item: the sortable ghost clone strips Stimulus wiring
 // from its scenery copy only, so the row's own controller stays connected through drags
-// and morphs like any other row controller. The trigger stops propagation so the
-// document-level close does not shut the panel in the same click that opened it.
+// and morphs like any other row controller.
+
+const reactionStates = new Map()
 
 export default class extends Controller {
   static targets = ["button", "panel", "chips", "chipTemplate"]
   static values = { reactUrl: String, unreactUrl: String, unreactLabel: String }
+
+  connect() {
+    this.#state.controller = this
+    for (const record of this.#state.emojis.values()) {
+      this.#apply(record.emoji, record.desired)
+    }
+  }
+
+  disconnect() {
+    if (this.#state.controller === this) this.#state.controller = null
+  }
 
   toggle(event) {
     event.stopPropagation() // the document-level close must not shut the panel this click opened
@@ -33,28 +41,27 @@ export default class extends Controller {
     event.stopPropagation() // the panel hides itself; the document-level close stays out of it
     const button = event.currentTarget
     const emoji = button.dataset.emoji
-    const reacted = button.dataset.reacted === "true"
+    const record = this.#recordFor(emoji, button.dataset.reacted === "true")
+    const reacted = !record.desired
+    record.desired = reacted
+    record.version += 1
 
     // The chip flips optimistically for instant feel; a non-2xx answer or a failed fetch
     // reverts it, since 204 endpoints never re-render and a stuck chip would lie until the
     // next full render of this row.
-    this.#apply(emoji, !reacted)
-
-    const body = new FormData()
-    body.append("emoji", emoji)
-
-    fetch(reacted ? this.unreactUrlValue : this.reactUrlValue, {
-      method: "POST",
-      body,
-      headers: { "X-CSRF-Token": this.#csrfToken },
-    }).then((response) => {
-      if (!response.ok) this.#apply(emoji, reacted)
-    }).catch(() => this.#apply(emoji, reacted))
+    this.#apply(emoji, reacted)
+    this.#enqueue(emoji, reacted, record.version, record)
 
     this.#closeAndFocus()
   }
 
+  reconcile(emoji, reacted) {
+    this.#apply(emoji, reacted)
+  }
+
   navigate(event) {
+    if (this.panelTarget.classList.contains("hidden")) return
+
     if (event.key === "Escape") {
       event.preventDefault()
       this.#closeAndFocus()
@@ -97,6 +104,57 @@ export default class extends Controller {
     } else if (chip) {
       chip.remove()
     }
+  }
+
+  #recordFor(emoji, reacted) {
+    const state = this.#state
+    let record = state.emojis.get(emoji)
+    if (!record) {
+      record = { emoji, committed: reacted, desired: reacted, version: 0, chain: Promise.resolve() }
+      state.emojis.set(emoji, record)
+    }
+    return record
+  }
+
+  #enqueue(emoji, reacted, version, record) {
+    record.chain = record.chain.then(async () => {
+      const body = new FormData()
+      body.append("emoji", emoji)
+
+      try {
+        const response = await fetch(reacted ? this.reactUrlValue : this.unreactUrlValue, {
+          method: "POST",
+          body,
+          headers: { "X-CSRF-Token": this.#csrfToken },
+        })
+
+        if (!response.ok) throw new Error("reaction request failed")
+        record.committed = reacted
+      } catch {
+        if (version !== record.version) return
+
+        record.desired = record.committed
+        this.#applyToCurrent(emoji, record.desired)
+      }
+    })
+  }
+
+  #applyToCurrent(emoji, reacted) {
+    const controller = this.#state.controller
+    if (controller) {
+      controller.reconcile(emoji, reacted)
+    } else {
+      this.#apply(emoji, reacted)
+    }
+  }
+
+  get #state() {
+    let state = reactionStates.get(this.element.id)
+    if (!state) {
+      state = { controller: null, emojis: new Map() }
+      reactionStates.set(this.element.id, state)
+    }
+    return state
   }
 
   #addChip(emoji) {

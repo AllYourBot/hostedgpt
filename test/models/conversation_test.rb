@@ -329,16 +329,25 @@ class ConversationTest < ActiveSupport::TestCase
     assert_equal 1, conversation.reactions.count
   end
 
-  test "#react! rescues a unique race and returns the existing reaction" do
+  test "#react! returns the existing reaction on a duplicate insert" do
     conversation = conversations(:greeting)
     existing = conversation.react!(users(:keith), "👍")
 
+    duplicate = conversation.react!(users(:keith), "👍")
+
+    assert_equal existing.id, duplicate.id
+    assert_equal 1, conversation.reactions.count
+  end
+
+  test "#react! tolerates the row disappearing between the insert and the read" do
+    conversation = conversations(:greeting)
+
     fake = Object.new
-    fake.define_singleton_method(:find_or_create_by!) { |*| raise ActiveRecord::RecordNotUnique }
-    fake.define_singleton_method(:find_by!) { |*| existing }
+    fake.define_singleton_method(:insert_all) { |*_args, **_kwargs| }
+    fake.define_singleton_method(:find_by) { |*_args, **_kwargs| nil }
 
     conversation.stub(:reactions, fake) do
-      assert_equal existing, conversation.react!(users(:keith), "👍")
+      assert_nil conversation.react!(users(:keith), "👍")
     end
   end
 
