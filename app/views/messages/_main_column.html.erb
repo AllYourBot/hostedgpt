@@ -369,6 +369,11 @@
       </div>
     </footer>
   </section>
+
+  <%# Inside the frame so it changes with the conversation when the sidebar navigates the frame. %>
+  <% if @conversation&.persisted? %>
+    <%= render "conversations/share_modal", conversation: @conversation %>
+  <% end %>
 </turbo-frame>
 
 <dialog
@@ -415,7 +420,3 @@
 </dialog>
 
 <%= render "layouts/visualizer_overlay" %>
-
-<% if @conversation&.persisted? %>
-  <%= render "conversations/share_modal", conversation: @conversation %>
-<% end %>
