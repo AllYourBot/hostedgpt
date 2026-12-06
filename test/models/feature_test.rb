@@ -136,6 +136,23 @@ class FeatureTest < ActiveSupport::TestCase
     end
   end
 
+  test "feature checks use the schema cache instead of probing on every call" do
+    FeatureFlag.stub :find_by, nil do
+      Feature.enabled?(:chat_reactions)
+
+      schema_queries = 0
+      counter = ->(_name, _start, _finish, _id, payload) {
+        schema_queries += 1 if payload[:name] == "SCHEMA"
+      }
+
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+        5.times { Feature.enabled?(:chat_reactions) }
+      end
+
+      assert_equal 0, schema_queries
+    end
+  end
+
   test "chat_reactions defaults to true" do
     assert Feature.enabled?(:chat_reactions)
   end

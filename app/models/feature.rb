@@ -63,7 +63,7 @@ class Feature
     def feature_flags_table_exists?
       return false unless defined?(FeatureFlag)
 
-      ActiveRecord::Base.connection.data_source_exists?(FeatureFlag.table_name)
+      ActiveRecord::Base.connection.schema_cache.data_source_exists?(FeatureFlag.table_name)
     rescue ActiveRecord::NoDatabaseError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid
       false
     end

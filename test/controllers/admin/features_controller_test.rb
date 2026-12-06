@@ -53,4 +53,14 @@ class Admin::FeaturesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_features_url
     assert flash[:alert].present?, "There should be a flash alert"
   end
+
+  test "a known feature outside the admin allowlist is rejected" do
+    login_as @admin
+    assert_no_difference "FeatureFlag.count" do
+      patch admin_feature_url("registration"), params: { enabled: "false" }
+    end
+    assert_redirected_to admin_features_url
+    assert flash[:alert].present?, "There should be a flash alert"
+    assert_nil FeatureFlag.find_by(name: "registration")
+  end
 end

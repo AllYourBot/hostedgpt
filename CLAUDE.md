@@ -59,7 +59,7 @@ HostedGPT is a Ruby on Rails 8.1 app providing a multi-provider conversational A
 
 ### Feature flags & settings
 - All flags/settings are declared in `config/options.yml` and read through `Feature.<name>?` / `Setting.<name>` (both use `method_missing`; an undeclared name raises/aborts loudly rather than silently returning nil — check `options.yml` before adding a new flag name).
-- `Feature.enabled?` also checks `Current.user.preferences[:feature][name]` first, so features can be overridden per-user (e.g. dark mode, voice) on top of the global default from `options.yml`.
+- `Feature.enabled?` resolves precedence as the admin database override (`FeatureFlag`) -> the per-user `Current.user.preferences[:feature][name]` -> the global default from `options.yml`. It intentionally falls back to the config default when the feature-flag table or lookup is unavailable.
 
 ### Soft deletion
 - Many models (`APIService`, `LanguageModel`, `Assistant`, `Authentication`, etc.) use a `deleted_at` timestamp + `not_deleted` scope instead of hard deletes, to preserve historical integrity (e.g. old messages still reference the language model that generated them). Associations typically come in pairs: `has_many :things` (scoped `not_deleted`) and `has_many :things_including_deleted`.

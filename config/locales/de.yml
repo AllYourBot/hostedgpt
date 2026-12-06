@@ -582,6 +582,7 @@ de:
           sync_failed: "Die Modelle konnten nicht synchronisiert werden: %{error}"
         features:
           saved: "Funktion aktualisiert"
+          not_allowed: "Funktion ist hier nicht konfigurierbar"
       auth:
         invalid_login: "Ungültige E-Mail oder Passwort"
         registration_disabled: "Registrierung ist deaktiviert"

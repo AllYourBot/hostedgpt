@@ -618,6 +618,7 @@ en:
           sync_failed: "Couldn't sync the models: %{error}"
         features:
           saved: "Feature updated"
+          not_allowed: "Feature is not configurable here"
       auth:
         invalid_login: "Invalid email or password"
         registration_disabled: "Registration is disabled"
