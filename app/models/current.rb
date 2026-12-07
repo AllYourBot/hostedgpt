@@ -5,6 +5,13 @@ class Current < ActiveSupport::CurrentAttributes
 
   attribute :message # Maybe this should not be here, but get_next_ai_message_job calls tools and tools need this context
 
+  resets { Time.zone = nil }
+
+  def user=(user)
+    super
+    Time.zone = user&.zone
+  end
+
   def self.initialize_with(client: nil)
     self.client = client
 

@@ -1,0 +1,23 @@
+<%= render layout: "page" do %>
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-2xl font-semibold tracking-tighter"><%= t("app.scheduled_prompts.index_title") %></h1>
+    <%= link_to new_scheduled_prompt_path,
+      class: "inline-flex items-center gap-1 text-sm font-semibold py-1 px-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700",
+      data: { role: "new-scheduled-prompt", turbo_frame: "_top" } do %>
+      <%= icon "plus", variant: :mini, size: 16 %>
+      <%= t("app.scheduled_prompts.add_new") %>
+    <% end %>
+  </div>
+
+  <p class="text-sm text-gray-500 dark:text-gray-400"><%= t("app.scheduled_prompts.description") %></p>
+
+  <% if @scheduled_prompts.empty? %>
+    <p id="no-scheduled-prompts" class="mt-6 text-sm text-gray-400 dark:text-gray-500">
+      <%= t("app.scheduled_prompts.none") %>
+    </p>
+  <% else %>
+    <ul id="scheduled-prompts" class="mt-6 flex flex-col gap-1">
+      <%= render partial: "scheduled_prompt_entry", collection: @scheduled_prompts, as: :scheduled_prompt %>
+    </ul>
+  <% end %>
+<% end %>

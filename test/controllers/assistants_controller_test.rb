@@ -38,6 +38,15 @@ class AssistantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[data-role='open-bookmarks-page'][data-turbo-frame='_top'][href=?]", bookmarked_page_path, { count: 2 }, "The assistants page should offer the bookmarks entry point on both breakpoints (ribbon + narrow header)"
   end
 
+  test "index carries the scheduled prompts entry point in the narrow header and beside the bookmarks ribbon" do
+    stub_features(assistants_page: true) do
+      get assistants_url
+    end
+    assert_response :success
+    assert_select "a[data-role='open-scheduled-prompts-page'][data-turbo-frame='_top'][href=?]", scheduled_prompts_path, { count: 2 }, "The assistants page should offer the scheduled prompts entry point on both breakpoints"
+    assert_select "[data-role='page-links'] a[data-role='open-scheduled-prompts-page']", { text: I18n.t("app.conversations.ui.scheduled_prompts_page") }, "The desktop entry point should be labelled Scheduled"
+  end
+
   test "index should mark the assistant cards that HAVE context files" do
     stub_features(assistants_page: true) do
       get assistants_url

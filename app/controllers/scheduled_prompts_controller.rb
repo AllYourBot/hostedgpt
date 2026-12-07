@@ -1,4 +1,5 @@
-class Settings::ScheduledPromptsController < Settings::ApplicationController
+class ScheduledPromptsController < ApplicationController
+  before_action :set_nav_assistants, except: [:destroy, :run]
   before_action :set_scheduled_prompt, only: [:edit, :update, :destroy, :run]
 
   def index
@@ -6,25 +7,33 @@ class Settings::ScheduledPromptsController < Settings::ApplicationController
   end
 
   def new
-    @scheduled_prompt = Current.user.scheduled_prompts.new(assistant: Current.user.assistants.ordered.first)
+    @scheduled_prompt = Current.user.scheduled_prompts.new(assistant: @nav_assistants.first)
   end
 
   def create
     @scheduled_prompt = Current.user.scheduled_prompts.new(scheduled_prompt_params)
 
-    redirect_or_render(@scheduled_prompt.save, notice: saved_notice, template: :new) { settings_scheduled_prompts_path }
+    if @scheduled_prompt.save
+      redirect_to scheduled_prompts_path, notice: saved_notice, status: :see_other
+    else
+      render :new, status: :unprocessable_content
+    end
   end
 
   def edit
   end
 
   def update
-    redirect_or_render(@scheduled_prompt.update(scheduled_prompt_params), notice: saved_notice, template: :edit) { settings_scheduled_prompts_path }
+    if @scheduled_prompt.update(scheduled_prompt_params)
+      redirect_to scheduled_prompts_path, notice: saved_notice, status: :see_other
+    else
+      render :edit, status: :unprocessable_content
+    end
   end
 
   def destroy
     @scheduled_prompt.destroy!
-    redirect_to settings_scheduled_prompts_path, notice: I18n.t("app.flashes.scheduled_prompts.deleted"), status: :see_other
+    redirect_to scheduled_prompts_path, notice: I18n.t("app.flashes.scheduled_prompts.deleted"), status: :see_other
   end
 
   def run
@@ -37,7 +46,7 @@ class Settings::ScheduledPromptsController < Settings::ApplicationController
   def set_scheduled_prompt
     @scheduled_prompt = Current.user.scheduled_prompts.find_by(id: params[:id])
     if @scheduled_prompt.nil?
-      redirect_to settings_scheduled_prompts_path, alert: I18n.t("app.flashes.scheduled_prompts.not_found"), status: :see_other
+      redirect_to scheduled_prompts_path, alert: I18n.t("app.flashes.scheduled_prompts.not_found"), status: :see_other
     end
   end
 
