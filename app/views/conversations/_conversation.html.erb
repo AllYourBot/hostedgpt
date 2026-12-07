@@ -22,8 +22,7 @@
   <turbo-frame id="conversation-<%= conversation.id %>" class="flex-1 flex justify-between items-center">
     <%# A bookmarked row leads its title with the solid ribbon; an unbookmarked row offers the
         outline ribbon among the hover actions on the right, so hovering never shifts the title.
-        A row in the Pinned section (the only sortable one) leads with the pin's star instead
-        and shows no ribbon, bookmarked or not. %>
+        Only Pinned-section rows are sortable; they lead with the pin's star and no ribbon. %>
     <% pinned_row = sortable %>
     <% bookmarked = !pinned_row && conversation.bookmarked?(Current.user) %>
     <% bookmark_toggle = capture do %>

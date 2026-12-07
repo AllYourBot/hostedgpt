@@ -91,6 +91,18 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
       "A pinned row should not show the bookmark ribbon"
   end
 
+  test "renaming a PINNED conversation answers with its row still showing the pin icon" do
+    @conversation.pin!
+
+    patch conversation_url(@conversation), params: {conversation: {title: "Renamed"}}
+    follow_redirect!
+
+    assert_select "#conversation-#{@conversation.id} [data-role='pinned-icon']", 1,
+      "The renamed row replaces the sidebar's frame, so it should keep the pin icon"
+    assert_select "#conversation-#{@conversation.id} [data-role='bookmark']", 0,
+      "The renamed pinned row should not gain a bookmark ribbon"
+  end
+
   test "index shows the pin icon only in the Pinned section, not on a pinned search result" do
     @conversation.pin!
 

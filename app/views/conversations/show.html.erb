@@ -1,1 +1,2 @@
-<%= render @conversation %>
+<%# Renaming a row answers with this frame, so a pinned row must come back with its pin icon. %>
+<%= render @conversation, sortable: @conversation.pinned? %>
