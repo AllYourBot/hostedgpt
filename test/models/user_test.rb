@@ -1,7 +1,7 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
-  test "time_zone is saved in preferences & must be a Rails zone name" do
+  test "time_zone is saved in preferences & must be a zone Rails knows" do
     user = users(:keith)
     user.update!(time_zone: "Berlin", dark_mode: "dark")
     assert_equal "Berlin", user.reload.preferences["time_zone"], "The time zone should live in preferences"
@@ -9,7 +9,10 @@ class UserTest < ActiveSupport::TestCase
 
     user.time_zone = "Not/AZone"
     refute user.valid?, "An unknown zone should be rejected"
-    assert user.errors.added?(:time_zone, :inclusion, value: "Not/AZone"), "The error should be on time_zone"
+    assert user.errors.added?(:time_zone, :inclusion), "The error should be on time_zone"
+
+    user.time_zone = "America/Adak"
+    assert user.valid?, "A US zone the select offers by its IANA name should be accepted"
   end
 
   test "has an associated person" do

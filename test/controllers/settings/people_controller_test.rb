@@ -258,6 +258,7 @@ class Settings::PeopleControllerTest < ActionDispatch::IntegrationTest
   test "the settings form starts on the BROWSER'S time zone when the user HAS NOT chosen one" do
     get edit_settings_person_url
     assert_select "select[name='person[personable_attributes][time_zone]'][data-controller='browser-time-zone']", { count: 1 }, "With no zone saved the browser's should be preselected"
+    assert_select "select[name='person[personable_attributes][time_zone]'] option[selected][value=?]", Time.zone_default.name, { count: 1 }, "Without JavaScript or a known browser zone, the app's zone should be selected rather than the first option"
   end
 
   test "setting an UNKNOWN time_zone does not save it" do
