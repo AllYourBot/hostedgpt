@@ -18,10 +18,8 @@
     </div>
   </header>
 
-  <%# The page's top-edge entry points, desktop only: on mobile the narrow header carries them.
-      The bookmark ribbon hangs from the top edge to read as an actual bookmark tab, and
-      Scheduled sits beside it with a clock. The -ml-1.5 nudge lines the ribbon's visible
-      ink (the heroicon leaves ~6px of internal inset) up with the "Assistants" title. %>
+  <%# -ml-1.5: the bookmark heroicon leaves ~6px of internal inset, so this lines its visible
+      ink up with the "Assistants" title. %>
   <div data-role="page-links" class="absolute top-0 left-8 z-10 hidden md:flex items-center gap-4 -ml-1.5">
     <%= render "page_link", path: bookmarked_page_path, icon_name: "bookmark", variant: :solid, size: 32,
       label: t("app.conversations.ui.bookmarks_page"), role: "open-bookmarks-page" %>

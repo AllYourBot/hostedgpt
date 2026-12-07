@@ -1,6 +1,4 @@
 <%# locals: (path:, icon_name:, label:, role:) %>
-<%# An icon-only entry point to a page (e.g. /bookmarks) for headers with no conversation
-    toggle. Navigates there, breaking out of any enclosing turbo-frame. %>
 <%= link_to path,
   class: "block cursor-pointer inline-flex px-2 py-2 group rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700",
   data: { role:, turbo_frame: "_top" } do %>

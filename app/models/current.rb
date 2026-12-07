@@ -7,7 +7,6 @@ class Current < ActiveSupport::CurrentAttributes
 
   resets { Time.zone = nil }
 
-  # Every request and job that acts for a user does so in their time zone.
   def user=(user)
     super
     Time.zone = user&.zone

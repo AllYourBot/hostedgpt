@@ -19,3 +19,7 @@ Section ordering inside a concern follows the same order as a model — see [[mo
 ## Writing one `preferences` key from a job or callback
 
 `update!(some_pref: x)` saves the user's whole `preferences` jsonb hash as it was when that user was loaded, undoing any preference another request changed since, and it runs every `User` validation. Outside the settings form, set just the key with `jsonb_set` via `update_all`, as `User::Locatable#remember_ip_location` does.
+
+## Reading a `preferences` key creates the hash
+
+A `store_accessor` reader turns a `nil` `preferences` into `{}`, which marks it changed and saves it. A validation or callback that reads a preference on every save does this to every user who never set one; guard it with `if: :will_save_change_to_preferences?`, as `User::Zoned` does.
