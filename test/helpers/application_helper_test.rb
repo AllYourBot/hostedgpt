@@ -4,6 +4,13 @@ class ApplicationHelperTest < ActionView::TestCase
   include RailsHeroicon::Helper
 
 
+  test "time_zone_names_by_iana maps the browser's IANA names to the time zone select's names" do
+    names = time_zone_names_by_iana
+    assert_equal "Eastern Time (US & Canada)", names["America/New_York"], "A US IANA name should pick its US option"
+    assert_equal "Berlin", names["Europe/Berlin"], "A zone outside the US should still map to its option"
+    assert names.values.all? { ActiveSupport::TimeZone[it] }, "Every mapped name should be a zone the model accepts"
+  end
+
   test "only at most 2 initials" do
     assert_equal "jz", at_most_two_initials("jdz")
   end

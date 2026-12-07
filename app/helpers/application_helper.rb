@@ -89,6 +89,25 @@ module ApplicationHelper
     end
   end
 
+  # A time zone select that starts on the browser's zone when detect_browser is set,
+  # for a user who hasn't chosen one yet.
+  def labeled_time_zone_select(form, attribute, label, detect_browser: false)
+    data = detect_browser ? { controller: "browser-time-zone", browser_time_zone_names_value: time_zone_names_by_iana.to_json } : {}
+    div_tag class: "my-5" do
+      form.label(attribute, label) +
+        form.time_zone_select(attribute, ActiveSupport::TimeZone.us_zones, {},
+          class: "block shadow rounded-md border border-gray-200 outline-none px-3 py-2 mt-2 w-full dark:text-black", data:)
+    end
+  end
+
+  # The browser reports its zone as an IANA name ("America/New_York"); the time zone select's
+  # options are Rails zone names. US zones come first so a shared IANA name picks the US option.
+  def time_zone_names_by_iana
+    (ActiveSupport::TimeZone.us_zones + ActiveSupport::TimeZone.all).each_with_object({}) do |zone, names|
+      names[zone.tzinfo.name] ||= zone.name
+    end
+  end
+
   def span_tag(content_or_options_with_block = nil, options = nil, &block)
     tag_with_content_or_block(:span, content_or_options_with_block, options, &block)
   end

@@ -1,6 +1,17 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
+  test "time_zone is saved in preferences & must be a Rails zone name" do
+    user = users(:keith)
+    user.update!(time_zone: "Berlin", dark_mode: "dark")
+    assert_equal "Berlin", user.reload.preferences["time_zone"], "The time zone should live in preferences"
+    assert_equal "dark", user.dark_mode, "Setting the time zone should keep the other preferences"
+
+    user.time_zone = "Not/AZone"
+    refute user.valid?, "An unknown zone should be rejected"
+    assert user.errors.added?(:time_zone, :inclusion, value: "Not/AZone"), "The error should be on time_zone"
+  end
+
   test "has an associated person" do
     assert_instance_of Person, users(:keith).person
   end

@@ -44,9 +44,12 @@ class User < ApplicationRecord
 
   # Profile picture validations
   validate :profile_picture_validation
+  # Only when preferences change: reading time_zone turns nil preferences into {}.
+  validates :time_zone, inclusion: { in: ->(_) { ActiveSupport::TimeZone.all.map(&:name) } }, allow_blank: true,
+    if: :will_save_change_to_preferences?
 
   accepts_nested_attributes_for :credentials
-  store_accessor :preferences, :dark_mode, :nav_closed, :show_thinking, :ask_follow_ups, :provider_web_search, :ui_scale, :feature
+  store_accessor :preferences, :dark_mode, :nav_closed, :show_thinking, :ask_follow_ups, :provider_web_search, :ui_scale, :time_zone, :feature
 
   def dark_mode = super.presence || "system"
 
@@ -74,6 +77,8 @@ class User < ApplicationRecord
   end
 
   def ui_scale = super || 100
+
+  def zone = Time.find_zone(time_zone) || Time.zone_default
 
   # Kept inside the slider's range, and anything that isn't a whole number goes back to the default.
   def ui_scale=(value)

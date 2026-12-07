@@ -20,6 +20,9 @@ Rails.application.routes.draw do
   end
 
   get "/bookmarks", to: "conversations#bookmarked_page", as: :bookmarked_page
+  resources :scheduled_prompts, path: "scheduled", except: [:show] do
+    post :run, on: :member
+  end
 
   get "share/:share_token", to: "conversations#public_show", as: :public_conversation
 
@@ -47,9 +50,6 @@ Rails.application.routes.draw do
       delete :destroy, to: "memories#destroy_all", on: :collection
     end
     resources :connectors, except: [:show]
-    resources :scheduled_prompts, except: [:show] do
-      post :run, on: :member
-    end
     resources :google_app_credentials, only: :destroy
   end
 
