@@ -77,6 +77,29 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-role='pinned-header'] + [data-controller='sortable'] #conversation-#{@conversation.id}", count: 1
   end
 
+  test "index leads a PINNED conversation's title with the pin's star and shows no ribbon, even when bookmarked" do
+    @conversation.pin!
+    @conversation.bookmark!(@conversation.user)
+
+    get_nav_conversations
+
+    assert_select "#conversation-#{@conversation.id} > ##{dom_id(@conversation)}-pinned[data-role='pinned-icon']:first-child", 1,
+      "A pinned row should lead its title with the pin icon"
+    assert_select "#conversation-#{@conversation.id} [data-role='pinned-icon'] svg", 1,
+      "The pin indicator should render the star icon"
+    assert_select "#conversation-#{@conversation.id} [data-role='bookmark'], #conversation-#{@conversation.id} [data-role='unbookmark']", 0,
+      "A pinned row should not show the bookmark ribbon"
+  end
+
+  test "index shows the pin icon only in the Pinned section, not on a pinned search result" do
+    @conversation.pin!
+
+    get_nav_conversations(query: "Samantha")
+
+    assert_select "#conversation-#{@conversation.id} [data-role='pinned-icon']", 0,
+      "A pinned conversation listed among search results should look like any other row"
+  end
+
   test "index lists a pinned conversation only once" do
     @conversation.pin!
 
