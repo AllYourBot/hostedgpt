@@ -101,10 +101,12 @@ module ApplicationHelper
   end
 
   # The browser reports its zone as an IANA name ("America/New_York"); the time zone select's
-  # options are Rails zone names. US zones come first so a shared IANA name picks the US option.
+  # options are Rails zone names. Where several share one IANA name, the option named after
+  # its city wins ("Asia/Tokyo" is Tokyo, not Osaka), then a US option, then the first.
   def time_zone_names_by_iana
     (ActiveSupport::TimeZone.us_zones + ActiveSupport::TimeZone.all).each_with_object({}) do |zone, names|
-      names[zone.tzinfo.name] ||= zone.name
+      iana = zone.tzinfo.name
+      names[iana] = zone.name if names[iana].nil? || zone.name == iana.split("/").last.tr("_", " ")
     end
   end
 

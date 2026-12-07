@@ -8,6 +8,8 @@ class ApplicationHelperTest < ActionView::TestCase
     names = time_zone_names_by_iana
     assert_equal "Eastern Time (US & Canada)", names["America/New_York"], "A US IANA name should pick its US option"
     assert_equal "Berlin", names["Europe/Berlin"], "A zone outside the US should still map to its option"
+    assert_equal "Tokyo", names["Asia/Tokyo"], "Of the options sharing an IANA name, the one named after its city should win"
+    assert_equal "London", names["Europe/London"], "Of the options sharing an IANA name, the one named after its city should win"
     assert names.values.all? { ActiveSupport::TimeZone[it] }, "Every mapped name should be a zone the model accepts"
   end
 
