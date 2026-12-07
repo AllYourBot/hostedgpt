@@ -10,12 +10,10 @@
       <%= render "layouts/nav_toggle" %>
 
       <div class="flex items-center gap-2 mr-1">
-        <%= link_to scheduled_prompts_path,
-          class: "inline-flex px-2 py-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700",
-          data: { role: "open-scheduled-prompts-page", turbo_frame: "_top" } do %>
-          <%= icon "clock", variant: :outline, size: 20, class: "text-gray-950 dark:text-gray-100", title: t("app.conversations.ui.scheduled_prompts_page"), tooltip: :left %>
-        <% end %>
-        <%= render "messages/main_column/bookmarks_button" %>
+        <%= render "messages/main_column/page_button", path: scheduled_prompts_path, icon_name: "clock",
+          label: t("app.conversations.ui.scheduled_prompts_page"), role: "open-scheduled-prompts-page" %>
+        <%= render "messages/main_column/page_button", path: bookmarked_page_path, icon_name: "bookmark",
+          label: t("app.conversations.ui.bookmarks_page"), role: "open-bookmarks-page" %>
       </div>
     </div>
   </header>
@@ -25,19 +23,10 @@
       Scheduled sits beside it with a clock. The -ml-1.5 nudge lines the ribbon's visible
       ink (the heroicon leaves ~6px of internal inset) up with the "Assistants" title. %>
   <div data-role="page-links" class="absolute top-0 left-8 z-10 hidden md:flex items-center gap-4 -ml-1.5">
-    <%= link_to bookmarked_page_path,
-      class: "flex items-center gap-1 text-gray-400 hover:text-gray-500 dark:text-gray-100 dark:hover:text-gray-300 transition-colors",
-      data: { role: "open-bookmarks-page", turbo_frame: "_top" } do %>
-      <%= icon "bookmark", variant: :solid, size: 32 %>
-      <span class="font-semibold tracking-tighter"><%= t("app.conversations.ui.bookmarks_page") %></span>
-    <% end %>
-
-    <%= link_to scheduled_prompts_path,
-      class: "flex items-center gap-1 text-gray-400 hover:text-gray-500 dark:text-gray-100 dark:hover:text-gray-300 transition-colors",
-      data: { role: "open-scheduled-prompts-page", turbo_frame: "_top" } do %>
-      <%= icon "clock", variant: :outline, size: 24 %>
-      <span class="font-semibold tracking-tighter"><%= t("app.conversations.ui.scheduled_prompts_page") %></span>
-    <% end %>
+    <%= render "page_link", path: bookmarked_page_path, icon_name: "bookmark", variant: :solid, size: 32,
+      label: t("app.conversations.ui.bookmarks_page"), role: "open-bookmarks-page" %>
+    <%= render "page_link", path: scheduled_prompts_path, icon_name: "clock",
+      label: t("app.conversations.ui.scheduled_prompts_page"), role: "open-scheduled-prompts-page" %>
   </div>
 
   <div class="px-[2rem] mb-[4rem] mt-4 md:mt-[4rem]">
