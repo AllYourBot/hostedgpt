@@ -239,6 +239,37 @@ class Settings::PeopleControllerTest < ActionDispatch::IntegrationTest
     assert_equal true, @user.nav_closed
   end
 
+  test "setting time_zone saves it and the form shows it WITHOUT detecting the browser's" do
+    @user.update!(dark_mode: "dark")
+
+    params = person_params
+    params["personable_attributes"]["time_zone"] = "Berlin"
+
+    patch settings_person_url, params: { person: params }
+    assert_redirected_to edit_settings_person_url
+    assert_equal "Berlin", @user.reload.time_zone, "The time zone should be saved"
+    assert_equal "dark", @user.dark_mode, "Setting the time zone should keep the other preferences"
+
+    get edit_settings_person_url
+    assert_select "select[name='person[personable_attributes][time_zone]'] option[selected]", "(GMT+01:00) Berlin"
+    assert_select "select[name='person[personable_attributes][time_zone]'][data-controller]", { count: 0 }, "A chosen zone should not be replaced by the browser's"
+  end
+
+  test "the settings form starts on the BROWSER'S time zone when the user HAS NOT chosen one" do
+    get edit_settings_person_url
+    assert_select "select[name='person[personable_attributes][time_zone]'][data-controller='browser-time-zone']", { count: 1 }, "With no zone saved the browser's should be preselected"
+    assert_select "select[name='person[personable_attributes][time_zone]'] option[selected][value=?]", Time.zone_default.name, { count: 1 }, "Without JavaScript or a known browser zone, the app's zone should be selected rather than the first option"
+  end
+
+  test "setting an UNKNOWN time_zone does not save it" do
+    params = person_params
+    params["personable_attributes"]["time_zone"] = "Not/AZone"
+
+    patch settings_person_url, params: { person: params }
+    assert_response :unprocessable_content
+    assert_nil @user.reload.time_zone, "An unknown zone should not be saved"
+  end
+
   test "the settings form shows the show_thinking checkbox checked by default" do
     get edit_settings_person_url
     assert_select "input[type=checkbox][name='person[personable_attributes][show_thinking]'][checked]"

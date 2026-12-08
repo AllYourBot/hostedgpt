@@ -103,4 +103,39 @@ class ConversationMessagesEditTest < ApplicationSystemTestCase
     assert_equal message_count, find_messages.length, "Saving in place should not add any messages"
     assert_no_selector "[data-role='previous']", visible: :all
   end
+
+  test "clicking edit on an assistant's reply, changing text, saving changes the reply in place without a new version" do
+    reply = messages(:im_a_bot)
+    message_count = find_messages.length
+
+    last_message.hover
+    last_message.find_role("reply-edit").click
+
+    fill_in "edit-message-#{reply.id}", with: "No, I'm a bot."
+    assert_no_selector "[data-role='save']"
+    last_message.find_role("save-in-place").click
+    assert_no_selector "[data-role='save-in-place']"
+
+    assert_current_path conversation_messages_path(@conversation, version: 1)
+    assert_no_text "I can also help with writing"
+    assert_equal "No, I'm a bot.", last_message.find_role("content-text").text, "The reply should show the edited text"
+    assert_equal message_count, find_messages.length, "Saving a reply should not add any messages"
+    assert_no_selector "[data-role='previous']", visible: :all
+  end
+
+  test "clicking edit on an assistant's reply, changing text, and pressing CTRL+ENTER saves it in place" do
+    reply = messages(:im_a_bot)
+
+    last_message.hover
+    last_message.find_role("reply-edit").click
+
+    fill_in "edit-message-#{reply.id}", with: "No, I'm a bot."
+    find_field("edit-message-#{reply.id}").send_keys [:control, :enter]
+    assert_no_selector "[data-role='save-in-place']"
+
+    assert_current_path conversation_messages_path(@conversation, version: 1)
+    assert_no_text "I can also help with writing"
+    assert_equal "No, I'm a bot.", last_message.find_role("content-text").text, "The reply should show the edited text"
+    assert_no_selector "[data-role='previous']", visible: :all
+  end
 end

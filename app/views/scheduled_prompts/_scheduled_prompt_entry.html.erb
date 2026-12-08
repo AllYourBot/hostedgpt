@@ -1,0 +1,23 @@
+<%# locals: (scheduled_prompt:) %>
+<li id="<%= dom_id(scheduled_prompt) %>"
+  class="flex items-center gap-2 py-2 px-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+  data-role="scheduled-prompt"
+>
+  <%= link_to edit_scheduled_prompt_path(scheduled_prompt),
+    class: "flex-1 min-w-0",
+    data: { role: "scheduled-prompt-link", turbo_frame: "_top" } do %>
+    <span class="block truncate text-sm text-gray-950 dark:text-gray-100">
+      <%= scheduled_prompt.prompt.truncate(120) %>
+    </span>
+    <span class="block truncate text-xs text-gray-400 dark:text-gray-500">
+      <%= scheduled_prompt.assistant.name %> · <%= scheduled_prompt.schedule %> ·
+      <% if scheduled_prompt.next_run_at %>
+        <%= l scheduled_prompt.local_next_run_at, format: :scheduled_run %>
+      <% elsif scheduled_prompt.paused_for_failures? %>
+        <%= t("app.scheduled_prompts.status.paused_for_failures", count: scheduled_prompt.consecutive_failures) %>
+      <% else %>
+        <%= t("app.scheduled_prompts.status.paused") %>
+      <% end %>
+    </span>
+  <% end %>
+</li>

@@ -19,6 +19,8 @@ class Message < ApplicationRecord
 
   validates :role, presence: true
   validates :content_text, presence: true, unless: :assistant?
+  # A reply's text starts out blank while it is being written, but once saved it can only be edited, not emptied.
+  validates :content_text, presence: true, on: :update, if: -> { assistant? && content_text_in_database.present? }
   validate  :validate_conversation,  if: -> { conversation.present? && Current.user }
   validate  :validate_assistant,     if: -> { assistant.present? && Current.user }
 

@@ -33,6 +33,16 @@ class ConversationShareTest < ActiveSupport::TestCase
     assert_includes url, @conversation.share_token
   end
 
+  test "reset_share_token! REPLACES the token, leaving updated_at alone so the conversation keeps its place in the sidebar" do
+    old_token = @conversation.ensure_share_token!
+
+    assert_no_changes -> { @conversation.reload.updated_at }, "Resetting the link is not activity in the conversation" do
+      @conversation.reset_share_token!
+    end
+    assert_not_equal old_token, @conversation.reload.share_token, "The token should be replaced"
+    assert @conversation.share_token.length > 20, "The new token should be a full-length random token"
+  end
+
   test "share tokens are unique" do
     conversations = 5.times.map do
       Conversation.create!(

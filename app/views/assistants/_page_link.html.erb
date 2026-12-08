@@ -1,0 +1,7 @@
+<%# locals: (path:, icon_name:, label:, role:, variant: :outline, size: 24) %>
+<%= link_to path,
+  class: "flex items-center gap-1 text-gray-400 hover:text-gray-500 dark:text-gray-100 dark:hover:text-gray-300 transition-colors",
+  data: { role:, turbo_frame: "_top" } do %>
+  <%= icon icon_name, variant:, size: %>
+  <span class="font-semibold tracking-tighter"><%= label %></span>
+<% end %>

@@ -100,6 +100,9 @@ class Conversation < ApplicationRecord
     share_token
   end
 
+  # update_column skips updated_at on purpose, for the same reason pin! does.
+  def reset_share_token! = update_column(:share_token, SecureRandom.urlsafe_base64(32))
+
   def pinned? = pin_position.present?
 
   # A newly pinned conversation goes to the top of the pinned list, the same convention the assistants

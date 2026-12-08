@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  include Personable, Registerable, Locatable
+  include Personable, Registerable, Locatable, Zoned
 
   # The interface size, as a percent of the default size.
   UI_SCALE_RANGE = 70..170

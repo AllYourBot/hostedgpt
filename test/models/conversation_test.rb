@@ -126,6 +126,22 @@ class ConversationTest < ActiveSupport::TestCase
     end
   end
 
+  test "#grouped_by_increasing_time_interval_for_user groups by days in the USER'S time zone" do
+    user = users(:keith)
+    user.update!(time_zone: "Tokyo")
+    user.conversations.update_all(updated_at: 1.year.ago)
+    conversation = user.conversations.first
+    conversation.update_column(:updated_at, Time.utc(2026, 12, 7, 14)) # Dec 7, 11pm in Tokyo; 8am in Central
+
+    travel_to Time.utc(2026, 12, 7, 16) do # Dec 8, 1am in Tokyo; Dec 7, 10am in Central
+      assert_includes Conversation.grouped_by_increasing_time_interval_for_user(user)["Today"], conversation, "In the app's zone it's still the same day"
+
+      Current.set(user:) do
+        assert_includes Conversation.grouped_by_increasing_time_interval_for_user(user)["Yesterday"], conversation, "In the user's zone the conversation was yesterday"
+      end
+    end
+  end
+
   test "#grouped_by_increasing_time_interval_for_user with a query returning a single conversation title" do
     user = users(:keith)
     query = "Ruby"

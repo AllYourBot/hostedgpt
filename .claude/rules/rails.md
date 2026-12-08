@@ -32,3 +32,7 @@ def has_documents? = documents.any? { it.file.attached? }
 ## `ActiveSupport::Notifications.subscribe` belongs in an initializer
 
 A subscription is process-wide and lives until it is unsubscribed, so subscribing inside per-request or per-connection code (`Connection#connect`, a controller action, a job) adds another listener every call and each event then runs once per call ever made. Subscribe once at boot in `config/initializers/` and keep the handler's logic in a class it calls, as `action_cable_rebroadcast.rb` does.
+
+## Validate a time zone with `Time.find_zone`
+
+`time_zone_select` takes its US options from `ActiveSupport::TimeZone.us_zones`, which includes zones named only by their IANA identifier (`America/Adak`) that `ActiveSupport::TimeZone.all` lacks. An inclusion check against `.all` rejects options the form itself offered; check `Time.find_zone(value)` instead.

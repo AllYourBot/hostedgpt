@@ -270,6 +270,18 @@ end %>
               <%= icon "check", variant: :outline, size: 18, title: t("app.messages.copied"), data: { transition_target: "transitionable" }, class: "hidden" %>
             <% end %>
 
+            <% if done_thinking %>
+              <%# Not "message-edit": ↑ in the composer opens the last of those, which must stay the user's own message. %>
+              <%= link_to edit_assistant_message_path(message.assistant, message, version: conversation_version),
+                class: "cursor-pointer hover:text-gray-900 dark:hover:text-white flex items-center",
+                data: {
+                  role: "reply-edit",
+                  turbo_frame: "message-text-#{message.id}",
+                } do %>
+                <%= icon "pencil", variant: :outline, size: 18, title: t("app.messages.edit") %>
+              <% end %>
+            <% end %>
+
             <div
               data-controller="dropdown-fit"
               data-action="focusin->dropdown-fit#fit"

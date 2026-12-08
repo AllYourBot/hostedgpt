@@ -96,6 +96,26 @@ module ApplicationHelper
     end
   end
 
+  def labeled_time_zone_select(form, attribute, label, detect_browser: false)
+    data = detect_browser ? { controller: "browser-time-zone", browser_time_zone_names_value: time_zone_names_by_iana.to_json } : {}
+    div_tag class: "my-5" do
+      form.label(attribute, label) +
+        form.time_zone_select(attribute, ActiveSupport::TimeZone.us_zones, { default: Time.zone.name },
+          class: "block shadow rounded-md border border-gray-200 outline-none px-3 py-2 mt-2 w-full dark:text-black", data:)
+    end
+  end
+
+  # Browsers report IANA names; the select's options are Rails names. Several options share an
+  # IANA name, so the one named after its city wins ("Asia/Tokyo" is Tokyo, not Osaka), then a
+  # US one. Chrome reports UTC as plain "UTC", not "Etc/UTC".
+  def time_zone_names_by_iana
+    names = (ActiveSupport::TimeZone.us_zones + ActiveSupport::TimeZone.all).each_with_object({}) do |zone, names|
+      iana = zone.tzinfo.name
+      names[iana] = zone.name if names[iana].nil? || zone.name == iana.split("/").last.tr("_", " ")
+    end
+    names.merge("UTC" => "UTC")
+  end
+
   def span_tag(content_or_options_with_block = nil, options = nil, &block)
     tag_with_content_or_block(:span, content_or_options_with_block, options, &block)
   end

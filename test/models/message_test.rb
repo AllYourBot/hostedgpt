@@ -247,6 +247,14 @@ class MessageTest < ActiveSupport::TestCase
       "The conversation should keep the assistant it moved to, not go back to the edited message's"
   end
 
+  test "an assistant's reply CAN be blank while it is being written but CANNOT be emptied once it has text" do
+    assert messages(:weather_tool_call).update(content_text: ""), "A reply with no text yet should be able to start streaming"
+
+    reply = messages(:yes_i_do)
+    assert_not reply.update(content_text: nil), "A reply with text should not be emptied"
+    assert_equal ["can't be blank"], reply.errors[:content_text], "Emptying the reply should be reported on its text"
+  end
+
   test "messages are destroyed when a conversation is destroyed" do
     msg1 = messages(:popstate)
     msg2 = messages(:popstate_event)

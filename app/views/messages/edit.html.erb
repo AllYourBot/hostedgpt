@@ -2,17 +2,21 @@
   <h1 class="font-bold text-4xl"><%= t("app.messages.editing_title") %></h1>
 
   <turbo-frame id="message-text-<%= @message.id %>">
+    <%# An assistant's reply is only ever saved in place, so its form patches the message and ⌘ RETURN means Save. %>
     <%= form_with(
-      model: [@assistant, @new_message],
+      model: @message.assistant? ? @message : [@assistant, @new_message],
+      url: (message_path(@message, version: @version) if @message.assistant?),
       class: "content-text",
       data: {
         turbo_frame: "_top",
         controller: "inline-edit"
     }) do |form| %>
-      <%= form.hidden_field :conversation_id, value: @message.conversation_id %>
-      <%= form.hidden_field :index, value: @message.index %>
-      <%= form.hidden_field :branched, value: true %>
-      <%= form.hidden_field :branched_from_version, value: @message.version %>
+      <% unless @message.assistant? %>
+        <%= form.hidden_field :conversation_id, value: @message.conversation_id %>
+        <%= form.hidden_field :index, value: @message.index %>
+        <%= form.hidden_field :branched, value: true %>
+        <%= form.hidden_field :branched_from_version, value: @message.version %>
+      <% end %>
 
       <%= form.text_area :content_text,
         id: "edit-message-#{@message.id}",
@@ -40,17 +44,19 @@
       %>
 
       <div class="flex flex-wrap justify-center items-center gap-y-2 text-sm font-medium">
-        <%= form.submit t("app.messages.form.save_and_submit"),
-          data: {
-            role: "save",
-            turbo_submits_with: t("app.messages.form.saving")
-          },
-          class: %|
-            inline-block cursor-pointer
-            rounded-lg py-2 px-3
-            bg-gray-200 dark:bg-gray-900
-            border border-gray-400
-          | %>
+        <% unless @message.assistant? %>
+          <%= form.submit t("app.messages.form.save_and_submit"),
+            data: {
+              role: "save",
+              turbo_submits_with: t("app.messages.form.saving")
+            },
+            class: %|
+              inline-block cursor-pointer
+              mr-3 rounded-lg py-2 px-3
+              bg-gray-200 dark:bg-gray-900
+              border border-gray-400
+            | %>
+        <% end %>
         <%# Changes this message where it stands: no new version, no new reply, and the replies below it are kept.
             The form's hidden branching fields are for Save & Submit, so update ignores them. %>
         <%= form.button t("app.messages.form.save_in_place"),
@@ -63,7 +69,7 @@
           },
           class: %|
             inline-block cursor-pointer
-            ml-3 rounded-lg py-2 px-3
+            rounded-lg py-2 px-3
             bg-gray-200 dark:bg-gray-900
             border border-gray-400
           | %>
