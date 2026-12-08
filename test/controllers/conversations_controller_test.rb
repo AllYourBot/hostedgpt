@@ -119,6 +119,14 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#conversation-#{@conversation.id} [data-role='pin']", count: 0
   end
 
+  test "the options menu offers Share, which opens the conversation with its share modal" do
+    get_nav_conversations
+
+    assert_select "#conversation-#{@conversation.id} a[data-role='share'][data-turbo-frame='conversation'][href=?]",
+      conversation_messages_path(@conversation, share: true), { count: 1 },
+      "Share should load the conversation into the main frame and ask for its share modal"
+  end
+
   test "index makes the pinned conversations draggable" do
     @conversation.pin!
 

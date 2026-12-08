@@ -1,7 +1,9 @@
+<%# locals: (conversation:, open: false) %>
 <dialog
   id="share-modal"
   class="modal no-focus-outline"
   data-controller="modal share"
+  <% if open %>data-modal-open-on-connect-value="true"<% end %>
   data-share-conversation-id-value="<%= conversation.id %>"
 >
   <div class="modal-box max-w-2xl dark:bg-black">
