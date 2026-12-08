@@ -18,6 +18,21 @@ class ReactionsTest < ApplicationSystemTestCase
     assert_selector("#conversation-#{conversation.id} [data-role='react-conversation']")
   end
 
+  test "an unselected row's title uses the hover-action space while the actions are hidden" do
+    user = users(:keith)
+    conversation = conversations(:attachment)
+
+    login_as(user)
+    visit root_path
+
+    row = find("#conversation-#{conversation.id}")
+    title = row.find("[data-role='title']")
+    title_right = page.evaluate_script("arguments[0].getBoundingClientRect().right", title)
+    row_right = page.evaluate_script("arguments[0].getBoundingClientRect().right", row)
+
+    assert_in_delta row_right, title_right, 1, "the title should extend to the row edge when the actions are hidden"
+  end
+
   test "selecting an emoji adds a chip and clicking the chip removes it, without a reload" do
     user = users(:keith)
     conversation = conversations(:greeting)
@@ -337,6 +352,7 @@ class ReactionsTest < ApplicationSystemTestCase
     title = row.find("[data-role='title']")
     page.execute_script("arguments[0].focus()", title)
     page.send_keys(:tab)
+    Reaction::EMOJIS.length.times { page.send_keys(:tab) }
 
     trigger = row.find("[data-role='react-conversation']")
     assert_equal trigger, page.active_element
@@ -390,7 +406,7 @@ class ReactionsTest < ApplicationSystemTestCase
     login_as(user)
     visit root_path
 
-    assert_no_selector("#conversation-#{conversation.id} [data-controller='emoji-picker']")
+    assert_no_selector("#conversation-#{conversation.id}[data-controller='emoji-picker']")
     assert_no_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation']")
   end
 end

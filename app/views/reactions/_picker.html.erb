@@ -1,54 +1,42 @@
-<%# locals: (conversation:) %>
+<%# locals: (conversation:, selected_emojis:) %>
 <%# No counts: conversations are private, so a count is always 0/1. %>
-<% selected_emojis = conversation.user_emojis %>
-<div data-controller="emoji-picker"
-  id="<%= dom_id(conversation) %>-picker"
-  data-emoji-picker-react-url-value="<%= react_conversation_path(conversation) %>"
-  data-emoji-picker-unreact-url-value="<%= unreact_conversation_path(conversation) %>"
-  data-emoji-picker-unreact-label-value="<%= t("app.conversations.ui.unreact") %>"
-  data-action="keydown->emoji-picker#navigate click@document->emoji-picker#close"
-  class="relative flex items-center gap-1"
->
-  <div class="flex items-center invisible relationship:visible group-hover:visible group-focus-within:visible max-md:visible">
-    <%= button_tag type: "button",
-      class: "flex cursor-pointer items-center hover:text-gray-900 dark:hover:text-white",
-      title: t("app.conversations.ui.react"),
-      aria: {
-        label: t("app.conversations.ui.react"),
-        expanded: "false",
-        controls: "#{dom_id(conversation)}-reaction-panel",
-      },
+<div class="relative flex items-center">
+  <%= button_tag type: "button",
+    class: "flex cursor-pointer items-center hover:text-gray-900 dark:hover:text-white",
+    title: t("app.conversations.ui.react"),
+    aria: {
+      label: t("app.conversations.ui.react"),
+      expanded: "false",
+      controls: "#{dom_id(conversation)}-reaction-panel",
+    },
+    data: {
+      role: "react-conversation",
+      action: "click->emoji-picker#toggle",
+      emoji_picker_target: "button",
+    } do %>
+    <%= icon "face-smile", variant: :outline, size: 16, class: "text-gray-500 dark:text-gray-300" %>
+  <% end %>
+
+  <div id="<%= dom_id(conversation) %>-reaction-panel"
+    data-emoji-picker-target="panel"
+    data-role="reaction-panel"
+    class="absolute bottom-6 right-0 z-50 hidden flex gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-600 dark:bg-gray-700"
+    role="group"
+    aria-label="<%= t("app.conversations.ui.reactions") %>"
+  >
+  <% Reaction::EMOJIS.each do |emoji| %>
+    <% reacted = selected_emojis.include?(emoji) %>
+    <%= button_tag emoji,
+      type: "button",
+      class: "cursor-pointer px-1 hover:scale-125 #{'hidden' if reacted}",
+      title: emoji,
+      aria: { label: emoji },
       data: {
-        role: "react-conversation",
-        action: "click->emoji-picker#toggle",
-        emoji_picker_target: "button",
-      } do %>
-      <%= icon "face-smile", variant: :outline, size: 16, class: "text-gray-500 dark:text-gray-300" %>
-    <% end %>
-
-    <div id="<%= dom_id(conversation) %>-reaction-panel"
-      data-emoji-picker-target="panel"
-      data-role="reaction-panel"
-      class="absolute bottom-6 right-0 z-50 hidden flex gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-600 dark:bg-gray-700"
-      role="group"
-      aria-label="<%= t("app.conversations.ui.reactions") %>"
-    >
-    <% Reaction::EMOJIS.each do |emoji| %>
-      <% reacted = selected_emojis.include?(emoji) %>
-      <%= button_tag emoji,
-        type: "button",
-        class: "cursor-pointer px-1 hover:scale-125 #{'hidden' if reacted}",
-        title: emoji,
-        aria: { label: emoji },
-        data: {
-          role: "react-emoji-conversation",
-          action: "click->emoji-picker#select",
-          emoji: emoji,
-          reacted: reacted.to_s,
-        } %>
-    <% end %>
-    </div>
+        role: "react-emoji-conversation",
+        action: "click->emoji-picker#select",
+        emoji: emoji,
+        reacted: reacted.to_s,
+      } %>
+  <% end %>
   </div>
-
-  <%= render "reactions/chips", selected_emojis: selected_emojis %>
 </div>

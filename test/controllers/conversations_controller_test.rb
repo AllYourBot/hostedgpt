@@ -501,7 +501,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     get_nav_conversations
 
     assert_response :success
-    assert_select "#conversation-#{@conversation.id} [data-controller='emoji-picker']", count: 1
+    assert_select "#conversation-#{@conversation.id}[data-controller='emoji-picker']", count: 1
     assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='👍']", count: 1
     assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='🎉']", count: 0
     assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='👍'].hidden", count: 1

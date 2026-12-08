@@ -1,5 +1,7 @@
 <%# locals: (conversation:, settings: true, sortable: false) %>
 <% selected = conversation == @conversation %>
+<% reactions_enabled = chat_reactions_enabled? %>
+<% selected_emojis = reactions_enabled ? conversation.user_emojis : [] %>
 
 <div
   class="
@@ -19,7 +21,15 @@
     data-action="dragstart->sortable#start dragend->sortable#end"
   <% end %>
 >
-  <turbo-frame id="conversation-<%= conversation.id %>" class="flex-1 flex justify-between items-center">
+  <turbo-frame id="conversation-<%= conversation.id %>" class="relative flex-1 flex justify-between items-center"
+    <% if reactions_enabled %>
+      data-controller="emoji-picker"
+      data-emoji-picker-react-url-value="<%= react_conversation_path(conversation) %>"
+      data-emoji-picker-unreact-url-value="<%= unreact_conversation_path(conversation) %>"
+      data-emoji-picker-unreact-label-value="<%= t("app.conversations.ui.unreact") %>"
+      data-action="keydown->emoji-picker#navigate click@document->emoji-picker#close"
+    <% end %>
+  >
     <%# A bookmarked row leads its title with the solid ribbon; an unbookmarked row offers the
         outline ribbon among the hover actions on the right, so hovering never shifts the title. %>
     <% bookmarked = conversation.bookmarked?(Current.user) %>
@@ -49,15 +59,21 @@
       }
     %>
 
-    <% if chat_reactions_enabled? %>
-      <div class="flex items-center pl-1">
-        <%= render "reactions/picker", conversation: conversation %>
-      </div>
+    <% if reactions_enabled %>
+      <%= render "reactions/chips", selected_emojis: selected_emojis %>
     <% end %>
 
-    <%# Always laid out (invisible, not hidden): revealing on hover must not reflow the row,
-        or the picker shifts out from under the cursor and the click lands on the menu instead. %>
-    <div class="items-center invisible gap-2 pl-2 relationship:visible group-hover:visible group-focus-within:visible">
+    <%# Selected rows and rows with chips keep the actions in flow so they never cover the
+        title or chips. Otherwise the actions overlay the title on hover, letting the title
+        use the full row width at rest. %>
+    <div data-role="conversation-actions" class="
+      flex items-center gap-2 pl-2
+      invisible relationship:visible group-hover:visible group-focus-within:visible max-md:visible
+      absolute inset-y-0 right-0 bg-gray-100 dark:bg-gray-700
+    ">
+      <% if reactions_enabled %>
+        <%= render "reactions/picker", conversation: conversation, selected_emojis: selected_emojis %>
+      <% end %>
       <% unless bookmarked %>
         <span id="<%= dom_id(conversation) %>-bookmark"><%= bookmark_toggle %></span>
       <% end %>
