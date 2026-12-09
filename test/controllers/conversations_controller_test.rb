@@ -349,7 +349,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :no_content
-    assert @conversation.reacted?(@conversation.user, "👍")
+    assert_includes @conversation.user_emojis(@conversation.user), "👍", "The reaction should be stored"
   end
 
   test "unreacting removes the reaction and answers 204" do
@@ -360,7 +360,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :no_content
-    assert_not @conversation.reacted?(@conversation.user, "👍")
+    assert_not_includes @conversation.user_emojis(@conversation.user), "👍", "The reaction should be removed"
   end
 
   test "reacting twice leaves one reaction and succeeds both times" do
@@ -372,7 +372,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :no_content
-    assert_equal 1, Reaction.count
+    assert_equal ["👍"], @conversation.user_emojis(@conversation.user), "Reacting twice should leave one reaction"
   end
 
   test "a blank emoji answers 422 and stores nothing" do
@@ -399,7 +399,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_content
-    assert @conversation.reacted?(@conversation.user, "👍")
+    assert_includes @conversation.user_emojis(@conversation.user), "👍", "The existing reaction should survive"
   end
 
   test "reacting to another user's conversation is a 404 and stores nothing" do
@@ -424,7 +424,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     post react_conversation_url(@conversation), params: { emoji: "👍" }
 
     assert_response :unauthorized
-    assert_not @conversation.reacted?(@conversation.user, "👍")
+    assert_not_includes @conversation.user_emojis(@conversation.user), "👍", "No reaction should be stored"
   end
 
   test "invalid bearer tokens answer 401 on react and unreact" do
@@ -464,7 +464,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
       post react_conversation_url(@conversation), params: { emoji: "👍" }
     end
 
-    assert_equal original_position, @conversation.reload.pin_position
+    assert_equal original_position, @conversation.reload.pin_position, "Reacting should not move the pin"
   end
 
   test "react and unreact answer 404 when the feature is off" do
@@ -486,13 +486,12 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
   test "index preloads reactions for pinned and time-grouped conversations" do
     @conversation.pin!
     @conversation.react!(@conversation.user, "👍")
-    conversations(:ruby_version).react!(@conversation.user, "🎉")
 
     get_nav_conversations
 
     assert_response :success
-    assert assigns(:pinned_conversations).all? { |conversation| conversation.association(:reactions).loaded? }
-    assert assigns(:nav_conversations).values.flatten.all? { |conversation| conversation.association(:reactions).loaded? }
+    assert assigns(:pinned_conversations).all? { it.association(:reactions).loaded? }, "Pinned conversations should preload reactions"
+    assert assigns(:nav_conversations).values.flatten.all? { it.association(:reactions).loaded? }, "Grouped conversations should preload reactions"
   end
 
   test "index renders the reaction picker and the owner's selected chips" do
@@ -501,14 +500,14 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     get_nav_conversations
 
     assert_response :success
-    assert_select "#conversation-#{@conversation.id}[data-controller='emoji-picker']", count: 1
-    assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='👍']", count: 1
-    assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='🎉']", count: 0
-    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='👍'].hidden", count: 1
-    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='🎉']:not(.hidden)", count: 1
-    assert_select "#conversation-#{@conversation.id} [data-role='react-conversation'][aria-label='React'][aria-expanded='false'][aria-controls='conversation_#{@conversation.id}-reaction-panel']", count: 1
-    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'][role='group'][aria-label='Reactions']", count: 1
-    assert_select "#conversation-#{@conversation.id} [data-role='react-emoji-conversation'][data-emoji='🎉'][aria-label='🎉']", count: 1
+    assert_select "#conversation-#{@conversation.id}[data-controller='emoji-picker']", count: 1, message: "The row should carry the picker controller"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='👍']", count: 1, message: "The selected emoji should render as a chip"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='🎉']", count: 0, message: "An unselected emoji should not render as a chip"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='👍'].hidden", count: 1, message: "The selected emoji should be hidden in the panel"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='🎉']:not(.hidden)", count: 1, message: "An unselected emoji should be offered in the panel"
+    assert_select "#conversation-#{@conversation.id} [data-role='react-conversation'][aria-label='React'][aria-expanded='false'][aria-controls='conversation_#{@conversation.id}-reaction-panel']", count: 1, message: "The react button should be labelled and control the panel"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'][role='group'][aria-label='Reactions']", count: 1, message: "The panel should be a labelled group"
+    assert_select "#conversation-#{@conversation.id} [data-role='react-emoji-conversation'][data-emoji='🎉'][aria-label='🎉']", count: 1, message: "Each emoji button should be labelled"
   end
 
   test "index renders no reaction picker when the feature is off" do
@@ -517,8 +516,8 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     get_nav_conversations
 
     assert_response :success
-    assert_select "[data-controller='emoji-picker']", count: 0
-    assert_select "[data-role='reaction-chips']", count: 0
+    assert_select "[data-controller='emoji-picker']", count: 0, message: "No picker should render when the feature is off"
+    assert_select "[data-role='reaction-chips']", count: 0, message: "No chips should render when the feature is off"
   end
 
   private

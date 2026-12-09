@@ -52,15 +52,6 @@ class ApplicationController < ActionController::Base
     @nav_assistants = Current.user.assistants.ordered
   end
 
-  def answer_react
-    return head :unprocessable_content unless Reaction::EMOJIS.include?(params[:emoji])
-
-    yield
-    head :no_content
-  rescue ActiveRecord::RecordInvalid
-    head :unprocessable_content
-  end
-
   def set_system_ivars
     @system_ivars = public_ivars
   end

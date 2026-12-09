@@ -93,6 +93,13 @@ class ConversationsController < ApplicationController
 
   def conversation_params = params.require(:conversation).permit(:user_id, :assistant_id, :title)
 
+  def answer_react
+    return head :unprocessable_content unless Reaction::EMOJIS.include?(params[:emoji])
+
+    yield
+    head :no_content
+  end
+
   def ensure_chat_reactions_enabled
     head :not_found unless Feature.chat_reactions?
   end

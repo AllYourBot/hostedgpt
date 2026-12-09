@@ -11,6 +11,10 @@ Name the fixture after the scenario it represents, not the model. A `Conversatio
 
 Fixtures should reference other well named fixtures. For example, if there is an old fixture named `one`, know that it's in the process of being deprecated. You should instead find a well-named fixture of that same type and reference that one instead.
 
+## `FeatureFlag` has no fixture on purpose
+
+A `feature_flags` row overrides that feature for every test in the suite (`Feature.enabled?` reads the admin override first), so a fixture would silently flip a flag under unrelated tests. Create the row inside the test that needs it.
+
 ## A fixture with no explicit timestamp AGES during the suite
 
 Rails stamps `created_at`/`updated_at` at fixture-load time, so a fixture row keeps getting older as the suite runs. Any code with a recency window — a scope like `created_before(2.minutes.ago)`, a job that sweeps rows older than N — sees that row the moment the suite has been running longer than the window. The result is a test that passes alone (fixture is seconds old) and fails deterministically in a full run, which reads as a flake and gets retried instead of fixed.

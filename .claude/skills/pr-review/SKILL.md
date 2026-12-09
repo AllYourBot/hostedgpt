@@ -53,4 +53,8 @@ Don't add descriptions of what code does, standard conventions, or "useful backg
 
 ## Step 6: Run the tests
 
-Run `bin/rails test` and `bin/rubocop` (and `bin/blocks test` if `app/javascript/blocks/` changed). System tests run in CI on the PR. Fix failures before committing; report any you can't fix.
+Run `bin/rails test` and `bin/rubocop` (and `bin/blocks test` if `app/javascript/blocks/` changed). System tests run in CI on the PR. Fix failures; report any you can't fix.
+
+## Step 7: Leave the changes uncommitted
+
+Do not commit or push anything this review changed. Leave every fix in the working tree for the user to look over, and end with a summary of what you changed.

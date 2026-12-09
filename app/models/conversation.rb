@@ -1,5 +1,5 @@
 class Conversation < ApplicationRecord
-  include Version, Bookmarkable
+  include Version, Bookmarkable, Reactable
 
   belongs_to :user
   belongs_to :assistant
@@ -8,7 +8,6 @@ class Conversation < ApplicationRecord
   has_many :messages, dependent: :destroy
   has_many :runs, dependent: :destroy
   has_many :steps, dependent: :destroy
-  has_many :reactions, dependent: :destroy
   belongs_to :last_assistant_message, class_name: "Message", inverse_of: :conversation, optional: true
 
   before_create :generate_share_token
@@ -125,41 +124,6 @@ class Conversation < ApplicationRecord
     return false unless unread?
 
     update_column(:unread, false)
-  end
-
-  def user_emojis(reacting_user = Current.user)
-    return [] if reacting_user.nil?
-
-    if reactions.loaded?
-      reactions.select { |reaction| reaction.user_id == reacting_user.id }.map(&:emoji)
-    else
-      reactions.reacted_for(reacting_user).pluck(:emoji)
-    end
-  end
-
-  def reacted?(reacting_user, emoji)
-    return false if reacting_user.nil?
-
-    if reactions.loaded?
-      reactions.any? { |reaction| reaction.user_id == reacting_user.id && reaction.emoji == emoji }
-    else
-      reactions.reacted_for(reacting_user).exists?(emoji: emoji)
-    end
-  end
-
-  # The unique index collapses concurrent inserts to one row; reacting never touches the
-  # conversation, so it cannot disturb the updated_at-based sidebar order.
-  def react!(reacting_user, emoji)
-    now = Time.current
-    reactions.insert_all(
-      [{ user_id: reacting_user.id, conversation_id: id, emoji: emoji, created_at: now, updated_at: now }],
-      unique_by: :index_reactions_on_user_conversation_and_emoji
-    )
-    reactions.find_by(user: reacting_user, emoji: emoji)
-  end
-
-  def unreact!(reacting_user, emoji)
-    reactions.reacted_for(reacting_user).where(emoji: emoji).destroy_all
   end
 
   private

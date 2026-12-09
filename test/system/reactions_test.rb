@@ -53,7 +53,7 @@ class ReactionsTest < ApplicationSystemTestCase
     end
     assert_equal path_before, current_path
     assert_true "the reaction should persist" do
-      conversation.reload.reacted?(user, "👍")
+      conversation.reload.user_emojis(user).include?("👍")
     end
 
     row.find("[data-role='react-chip-conversation'][data-emoji='👍']").click
@@ -63,7 +63,7 @@ class ReactionsTest < ApplicationSystemTestCase
     end
     assert_equal path_before, current_path
     assert_true "the reaction should be gone" do
-      !conversation.reload.reacted?(user, "👍")
+      !conversation.reload.user_emojis(user).include?("👍")
     end
   end
 
@@ -92,7 +92,7 @@ class ReactionsTest < ApplicationSystemTestCase
     assert_true "the chip should revert after the failed request", wait: 3 do
       !row.has_selector?("[data-role='react-chip-conversation'][data-emoji='👍']")
     end
-    assert_not conversation.reload.reacted?(user, "👍")
+    assert_not conversation.reload.user_emojis(user).include?("👍")
   end
 
   test "a Turbo re-render of the row keeps the owner's reacted state" do
@@ -162,7 +162,7 @@ class ReactionsTest < ApplicationSystemTestCase
     log = page.evaluate_script("window.__reactionFetchLog")
     assert_operator log[1]["start"], :>=, log[0]["end"], "the second request should start after the first finishes"
     assert_true "the reaction should be gone", wait: 5 do
-      !conversation.reload.reacted?(user, "👍")
+      !conversation.reload.user_emojis(user).include?("👍")
     end
     assert_no_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
   end
@@ -209,7 +209,7 @@ class ReactionsTest < ApplicationSystemTestCase
     page.execute_script("window.__failFirstReaction()")
 
     assert_true "the final intent should persist", wait: 5 do
-      conversation.reload.reacted?(user, "👍")
+      conversation.reload.user_emojis(user).include?("👍")
     end
     assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
   end
@@ -253,7 +253,7 @@ class ReactionsTest < ApplicationSystemTestCase
     page.execute_script("window.__releaseReaction()")
 
     assert_true "the reaction should persist", wait: 5 do
-      conversation.reload.reacted?(user, "👍")
+      conversation.reload.user_emojis(user).include?("👍")
     end
     assert_selector("#conversation-#{conversation.id} [data-role='react-chip-conversation'][data-emoji='👍']")
   end
@@ -328,7 +328,7 @@ class ReactionsTest < ApplicationSystemTestCase
       find("#conversation-#{conversation.id}").has_selector?("[data-role='react-chip-conversation'][data-emoji='❤️']")
     end
     assert_true "the reaction should persist" do
-      conversation.reload.reacted?(user, "❤️")
+      conversation.reload.user_emojis(user).include?("❤️")
     end
 
     trigger = find("#conversation-#{conversation.id} [data-role='react-conversation']")
@@ -391,7 +391,7 @@ class ReactionsTest < ApplicationSystemTestCase
       row.has_selector?("[data-role='react-chip-conversation'][data-emoji='👍']")
     end
     assert_true "the reaction should persist" do
-      conversation.reload.reacted?(user, "👍")
+      conversation.reload.user_emojis(user).include?("👍")
     end
   ensure
     resize_browser_to(1400, 800)

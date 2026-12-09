@@ -1,8 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The row lives inside a sortable item: the sortable ghost clone strips Stimulus wiring
-// from its scenery copy only, so the row's own controller stays connected through drags
-// and morphs like any other row controller.
+// Pending reactions are kept per row id, outside the controller, so a sidebar re-render that
+// swaps in a new controller mid-request still reconciles the answer to the visible row.
 
 const reactionStates = new Map()
 
@@ -46,9 +45,8 @@ export default class extends Controller {
     record.desired = reacted
     record.version += 1
 
-    // The chip flips optimistically for instant feel; a non-2xx answer or a failed fetch
-    // reverts it, since 204 endpoints never re-render and a stuck chip would lie until the
-    // next full render of this row.
+    // The endpoints answer 204 and never re-render, so a failed request must revert this
+    // optimistic flip itself.
     this.#apply(emoji, reacted)
     this.#enqueue(emoji, reacted, record.version, record)
 

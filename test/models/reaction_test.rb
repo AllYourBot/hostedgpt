@@ -1,58 +1,57 @@
 require "test_helper"
 
 class ReactionTest < ActiveSupport::TestCase
-  test "belongs to a user and a conversation" do
-    reaction = Reaction.create!(user: users(:keith), conversation: conversations(:greeting), emoji: "👍")
+  # Association tests
 
-    assert_equal users(:keith), reaction.user
-    assert_equal conversations(:greeting), reaction.conversation
+  test "belongs_to user" do
+    assert_equal users(:keith), reactions(:ruby_version_celebration).user, "The fixture reaction should belong to Keith"
   end
 
-  test "requires a user, a conversation, and an emoji" do
+  test "belongs_to conversation" do
+    assert_equal conversations(:ruby_version), reactions(:ruby_version_celebration).conversation, "The fixture reaction should belong to its conversation"
+  end
+
+  # Creation tests
+
+  test "create with minimal possible attributes" do
+    assert_nothing_raised do
+      Reaction.create!(user: users(:keith), conversation: conversations(:greeting), emoji: "👍")
+    end
+  end
+
+  test "new enforces all required attributes and the fixed emoji set" do
     reaction = Reaction.new
+    reaction.valid?
+    assert_equal ["must exist"], reaction.errors[:user], "A user is required"
+    assert_equal ["must exist"], reaction.errors[:conversation], "A conversation is required"
+    assert_includes reaction.errors[:emoji], "can't be blank", "An emoji is required"
 
-    assert_not reaction.valid?
-    assert_includes reaction.errors[:user], "must exist"
-    assert_includes reaction.errors[:conversation], "must exist"
-    assert_includes reaction.errors[:emoji], "can't be blank"
-  end
-
-  test "rejects an emoji outside the fixed set" do
     reaction = Reaction.new(user: users(:keith), conversation: conversations(:greeting), emoji: "🚀")
-
-    assert_not reaction.valid?
-    assert_includes reaction.errors[:emoji], "is not included in the list"
+    reaction.valid?
+    assert_equal ["is not included in the list"], reaction.errors[:emoji], "An emoji outside the set should be rejected"
   end
 
-  test "rejects a duplicate reaction for the same user, conversation, and emoji" do
-    Reaction.create!(user: users(:keith), conversation: conversations(:greeting), emoji: "👍")
+  test "create with a DUPLICATE user, conversation, and emoji is rejected" do
+    existing = reactions(:ruby_version_celebration)
+    duplicate = Reaction.new(user: existing.user, conversation: existing.conversation, emoji: existing.emoji)
 
-    dup = Reaction.new(user: users(:keith), conversation: conversations(:greeting), emoji: "👍")
-
-    assert_not dup.valid?
-    assert_includes dup.errors[:user_id], "has already been taken"
+    assert_not duplicate.valid?, "A duplicate reaction should be invalid"
+    assert_equal ["has already been taken"], duplicate.errors[:user_id], "The duplicate should fail uniqueness"
   end
 
-  test "allows the same emoji from a different user" do
-    Reaction.create!(user: users(:keith), conversation: conversations(:greeting), emoji: "👍")
+  test "create with the same emoji from a DIFFERENT USER succeeds" do
+    existing = reactions(:ruby_version_celebration)
 
     assert_nothing_raised do
-      Reaction.create!(user: users(:rob), conversation: conversations(:greeting), emoji: "👍")
+      Reaction.create!(user: users(:rob), conversation: existing.conversation, emoji: existing.emoji)
     end
   end
 
-  test "allows a different emoji from the same user on the same conversation" do
-    Reaction.create!(user: users(:keith), conversation: conversations(:greeting), emoji: "👍")
+  test "create with a DIFFERENT EMOJI from the same user succeeds" do
+    existing = reactions(:ruby_version_celebration)
 
     assert_nothing_raised do
-      Reaction.create!(user: users(:keith), conversation: conversations(:greeting), emoji: "🎉")
+      Reaction.create!(user: existing.user, conversation: existing.conversation, emoji: "👍")
     end
-  end
-
-  test ".reacted_for returns only the given user's reactions" do
-    mine = Reaction.create!(user: users(:keith), conversation: conversations(:greeting), emoji: "👍")
-    Reaction.create!(user: users(:rob), conversation: conversations(:greeting), emoji: "🎉")
-
-    assert_equal [mine], Reaction.reacted_for(users(:keith)).to_a
   end
 end

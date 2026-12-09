@@ -61,6 +61,7 @@ class Feature
     end
 
     def feature_flags_table_exists?
+      # Initializers read features before autoloading is ready; removing this breaks boot.
       return false unless defined?(FeatureFlag)
 
       ActiveRecord::Base.connection.schema_cache.data_source_exists?(FeatureFlag.table_name)

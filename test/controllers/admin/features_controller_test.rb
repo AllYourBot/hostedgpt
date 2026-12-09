@@ -37,6 +37,14 @@ class Admin::FeaturesControllerTest < ActionDispatch::IntegrationTest
     Current.set(user: nil) { assert Feature.enabled?(:chat_reactions) }
   end
 
+  test "an update with NO enabled param disables the feature" do
+    login_as @admin
+    patch admin_feature_url("chat_reactions")
+
+    assert_redirected_to admin_features_url
+    assert_equal false, FeatureFlag.find_by(name: "chat_reactions").enabled, "A missing param should store false, not null"
+  end
+
   test "should return not found for update when user IS NOT an admin" do
     login_as @user
     assert_no_difference "FeatureFlag.count" do

@@ -1,6 +1,5 @@
 class CreateReactions < ActiveRecord::Migration[8.1]
   def change
-    # The composite unique index prevents duplicate reactions from concurrent inserts.
     create_table :reactions do |t|
       t.references :user, null: false, foreign_key: true
       t.references :conversation, null: false, foreign_key: true

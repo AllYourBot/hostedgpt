@@ -1,7 +1,7 @@
 <%# locals: (conversation:, settings: true, sortable: false) %>
 <% selected = conversation == @conversation %>
 <% reactions_enabled = chat_reactions_enabled? %>
-<% selected_emojis = reactions_enabled ? conversation.user_emojis : [] %>
+<% selected_emojis = reactions_enabled ? conversation.user_emojis(Current.user) : [] %>
 
 <div
   class="
