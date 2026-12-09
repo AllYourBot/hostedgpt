@@ -3,6 +3,11 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [ "dialog" ]
   static outlets = [ "image-loader" ]
+  static values = { openOnConnect: Boolean }
+
+  connect() {
+    if (this.openOnConnectValue) this.open()
+  }
 
   open() {
     this.#dialog.showModal()

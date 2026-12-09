@@ -18,6 +18,26 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "index REDIRECTS to the latest version KEEPING the share flag" do
+    get conversation_messages_url(@conversation, share: true)
+    assert_redirected_to conversation_messages_url(@conversation, version: 1, share: true),
+      "The sidebar's Share link should still open the share modal after the version redirect"
+  end
+
+  test "index OPENS the share modal when asked to share" do
+    get conversation_messages_url(@conversation, version: 1, share: true)
+
+    assert_select "#share-modal[data-modal-open-on-connect-value='true']", { count: 1 },
+      "The share modal should open itself when the page loads"
+  end
+
+  test "index leaves the share modal CLOSED when not asked to share" do
+    get conversation_messages_url(@conversation, version: 1)
+
+    assert_select "#share-modal", { count: 1 }, "The share modal should still be on the page for the header's Share button"
+    assert_select "#share-modal[data-modal-open-on-connect-value]", { count: 0 }, "The share modal should not open itself"
+  end
+
   test "index DOES NOT REDIRECT if version is provided" do
     get conversation_messages_url(@conversation, version: 1)
     assert_response :success

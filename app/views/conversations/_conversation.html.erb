@@ -130,6 +130,19 @@
             <% end %>
           </li>
           <li>
+            <%# The share modal only exists for the open conversation, so open this one with its modal showing. %>
+            <%= link_to conversation_messages_path(conversation, share: true),
+              data: {
+                role: "share",
+                turbo_frame: "conversation",
+                action: "radio-behavior#select nav#closeDrawer",
+              },
+              class: "flex gap-2 w-full py-2 px-4" do
+            %>
+              <%= icon "arrow-up-tray", variant: :outline, size: 18 %><%= t("app.conversations.ui.share_button") %>
+            <% end %>
+          </li>
+          <li>
             <%= button_to conversation_path(conversation),
               method: :delete,
               data: {
