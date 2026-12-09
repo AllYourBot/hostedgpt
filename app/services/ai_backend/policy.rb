@@ -6,6 +6,7 @@ module AIBackend::Policy
     anthropic: "AIBackend::Policy::Anthropic",
     groq: "AIBackend::Policy::Groq",
     openrouter: "AIBackend::Policy::OpenRouter",
+    aimlapi: "AIBackend::Policy::Aimlapi",
     gemini: "AIBackend::Policy::Gemini",
   }.freeze
 

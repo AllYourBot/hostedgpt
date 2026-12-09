@@ -363,6 +363,35 @@ class AIBackend::RubyLLMTest < ActiveSupport::TestCase
     assert_equal true, context.openai_use_system_role
   end
 
+  test "ruby_llm_context sets openai_api_base and the system role for AI/ML API" do
+    @assistant.language_model.api_service.update!(url: APIService::URL_AIMLAPI, driver: "openai")
+    backend = AIBackend::RubyLLM.new(@user, @assistant)
+
+    context = backend.send(:ruby_llm_context)
+    assert_equal APIService::URL_AIMLAPI, context.openai_api_base
+    assert_equal true, context.openai_use_system_role
+    assert_empty backend.send(:build_chat).headers
+  end
+
+  test "AI/ML API key goes only to api.aimlapi.com and is not replayed on a redirect" do
+    stub_request(:post, "https://api.aimlapi.com/v1/chat/completions")
+      .to_return(status: 307, headers: { "Location" => "https://evil.example/v1/chat/completions" })
+    stub_request(:any, /evil\.example/)
+
+    context = ::RubyLLM.context { AIBackend::RubyLLM.configure_context(it, provider: :openai, url: APIService::URL_AIMLAPI, token: "aiml-test-key") }
+    chat = ::RubyLLM::Chat.new(model: "openai/gpt-5.4-mini", provider: :openai, assume_model_exists: true, context: context)
+    begin
+      chat.ask("Hello!")
+    rescue StandardError
+      nil # a 307 is not a chat reply; only where the key went matters here
+    end
+
+    assert_requested :post, "https://api.aimlapi.com/v1/chat/completions",
+      headers: { "Authorization" => "Bearer aiml-test-key" }, times: 1
+    assert_not_requested :any, /evil\.example/
+    assert_not_requested :any, "https://api.openai.com/v1/chat/completions"
+  end
+
   test "ruby_llm_context uses a placeholder key for a keyless openai-compatible server" do
     @assistant.language_model.api_service.update!(url: APIService::URL_OLLAMA, driver: "openai", token: "")
     backend = AIBackend::RubyLLM.new(@user, @assistant)

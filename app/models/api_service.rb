@@ -3,10 +3,11 @@ class APIService < ApplicationRecord
   URL_ANTHROPIC = "https://api.anthropic.com/"
   URL_GROQ = "https://api.groq.com/openai/v1/"
   URL_OPENROUTER = "https://openrouter.ai/api/v1/"
+  URL_AIMLAPI = "https://api.aimlapi.com/v1/"
   URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/"
   URL_BRAVE = "https://api.search.brave.com/res/v1/"
   URL_OLLAMA = "http://localhost:11434/v1/"
-  TOKEN_REQUIRED_URLS = [URL_OPEN_AI, URL_ANTHROPIC, URL_GEMINI, URL_BRAVE, URL_GROQ, URL_OPENROUTER].freeze
+  TOKEN_REQUIRED_URLS = [URL_OPEN_AI, URL_ANTHROPIC, URL_GEMINI, URL_BRAVE, URL_GROQ, URL_OPENROUTER, URL_AIMLAPI].freeze
   SERVICE_TYPES = %w[AI Search Other].freeze
 
   belongs_to :user
@@ -37,6 +38,7 @@ class APIService < ApplicationRecord
   def provider_identity
     return :groq if driver == "openai" && url == URL_GROQ
     return :openrouter if driver == "openai" && url == URL_OPENROUTER
+    return :aimlapi if driver == "openai" && url == URL_AIMLAPI
     return driver.to_sym if DIRECT_DRIVERS.include?(driver)
   end
 
@@ -63,6 +65,7 @@ class APIService < ApplicationRecord
     when URL_ANTHROPIC then "claude_logo.svg"
     when URL_GROQ then "groq_logo.svg"
     when URL_OPENROUTER then "openrouter_logo.png"
+    when URL_AIMLAPI then "aimlapi_logo.png"
     when URL_GEMINI then "google_gemini_logo.svg"
     when URL_OLLAMA then "ollama_logo.png"
     end
@@ -95,6 +98,7 @@ class APIService < ApplicationRecord
     return Setting.default_anthropic_key if url == URL_ANTHROPIC
     return Setting.default_groq_key if url == URL_GROQ
     return Setting.default_openrouter_key if url == URL_OPENROUTER
+    return Setting.default_aimlapi_key if url == URL_AIMLAPI
     return Setting.default_gemini_key if url == URL_GEMINI
   end
 

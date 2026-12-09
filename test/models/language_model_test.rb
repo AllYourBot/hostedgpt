@@ -114,6 +114,22 @@ class LanguageModelTest < ActiveSupport::TestCase
     end
   end
 
+  test "models.yml AI/ML API entries import onto the AI/ML API service with tools enabled" do
+    storage = YAML.load_file(Rails.root.join("models.yml"))
+    aimlapi_models = storage["models"].select { it["api_service_name"] == "AI/ML API" }
+    assert_includes aimlapi_models.map { it["api_name"] }, "openai/gpt-5.4-mini"
+
+    user = users(:keith)
+    service = user.api_services.create!(name: "AI/ML API", url: APIService::URL_AIMLAPI, driver: :openai)
+    LanguageModel.import_from_file(users: [user])
+
+    aimlapi_models.each do |model|
+      lm = user.language_models.find_by(api_name: model["api_name"])
+      assert_equal service, lm&.api_service, "Expected #{model['api_name']} on the AI/ML API service"
+      assert lm.supports_tools?
+    end
+  end
+
   test "for_user scope" do
     list = LanguageModel.for_user(users(:keith)).all.pluck(:api_name)
     assert list.include?("camel")

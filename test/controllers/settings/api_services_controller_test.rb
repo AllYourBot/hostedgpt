@@ -110,6 +110,19 @@ class Settings::APIServicesControllerTest < ActionDispatch::IntegrationTest
     assert_select "ol#openrouter-instructions[data-transition-target=transitionable]"
   end
 
+  test "special instruction link is visible for aimlapi url" do
+    service = users(:keith).api_services.create!(name: "AI/ML API", url: APIService::URL_AIMLAPI, driver: :openai)
+    get edit_settings_api_service_url(service)
+    assert_select "button#instructions:not(.hidden)"
+    assert_select "ol#aimlapi-instructions[data-transition-target=transitionable]"
+    assert_select "ol#aimlapi-instructions a[href='https://aimlapi.com/app/keys']"
+  end
+
+  test "aimlapi instructions block is not active for other providers" do
+    get edit_settings_api_service_url(api_services(:keith_openrouter_service))
+    assert_select "ol#aimlapi-instructions[data-transition-target=transitionable]", count: 0
+  end
+
   test "openrouter instructions block is not active for other providers" do
     get edit_settings_api_service_url(api_services(:keith_openai_service))
     assert_select "ol#openrouter-instructions[data-transition-target=transitionable]", count: 0

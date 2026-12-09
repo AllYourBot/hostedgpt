@@ -189,6 +189,43 @@ class APIServiceTest < ActiveSupport::TestCase
     end
   end
 
+  test "AI/ML API identity, logo and default key bind to the exact api.aimlapi.com URL" do
+    service = users(:keith).api_services.create!(name: "AI/ML API", url: APIService::URL_AIMLAPI, driver: :openai)
+
+    assert_equal :aimlapi, service.provider_identity
+    assert_equal "AI/ML API", service.provider_name
+    assert_equal "aimlapi_logo.png", service.logo_filename
+    assert_equal "https://aimlapi.com/app/billing", service.billing_url
+    assert service.requires_token?
+
+    stub_features(default_llm_keys: true) do
+      stub_settings(default_aimlapi_key: "aimlapi123") do
+        assert_equal "aimlapi123", service.effective_token
+      end
+    end
+  end
+
+  test "the default AI/ML API key never goes to a lookalike or redirected host" do
+    lookalikes = %w[
+      http://api.aimlapi.com/v1/
+      https://api.aimlapi.com.evil.example/v1/
+      https://evil.example/api.aimlapi.com/v1/
+      https://aimlapi.com/v1/
+      https://mcp.aimlapi.com/v1/
+    ]
+
+    stub_features(default_llm_keys: true) do
+      stub_settings(default_aimlapi_key: "aimlapi123") do
+        lookalikes.each do |url|
+          service = users(:keith).api_services.create!(name: "Lookalike #{url}", url: url, driver: :openai)
+          assert_nil service.effective_token, "default key leaked to #{url}"
+          assert_not_equal :aimlapi, service.provider_identity, url
+          refute service.requires_token?, url
+        end
+      end
+    end
+  end
+
   test "brave key falls back to BRAVE_API_KEY-derived setting even when default_llm_keys is disabled" do
     api_services(:keith_brave_service).update!(token: nil)
 
@@ -217,6 +254,7 @@ class APIServiceTest < ActiveSupport::TestCase
       anthropic: [ :anthropic, APIService::URL_ANTHROPIC ],
       groq: [ :openai, APIService::URL_GROQ ],
       openrouter: [ :openai, APIService::URL_OPENROUTER ],
+      aimlapi: [ :openai, APIService::URL_AIMLAPI ],
       gemini: [ :gemini, APIService::URL_GEMINI ],
     }.each do |identity, (driver, url)|
       service = APIService.new(driver: driver, url: url)
