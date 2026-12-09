@@ -1,5 +1,5 @@
 <nav id="admin-tabs" class="flex gap-2 mb-6 border-b border-gray-300 dark:border-gray-600">
-  <% { users: admin_users_path, api_services: admin_api_services_path }.each do |tab, path| %>
+  <% { users: admin_users_path, api_services: admin_api_services_path, features: admin_features_path }.each do |tab, path| %>
     <%= link_to t("app.admin.tabs.#{tab}"), path,
       aria: { current: (controller_name == tab.to_s ? "page" : nil) },
       class: %|

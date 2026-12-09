@@ -1,0 +1,4 @@
+<%= render layout: "admin/page", locals: { title: t("app.admin.features.index.title"), wide: true } do %>
+  <%= render "admin/table", id: "features", row_partial: "admin/features/feature", rows: @features,
+    headers: %w[name default effective].map { t("app.admin.features.index.#{it}") } %>
+<% end %>

@@ -95,4 +95,65 @@ class FeatureTest < ActiveSupport::TestCase
       Feature.foobar?
     end
   end
+
+  test "an admin override ENABLES a feature which is globally and per-user DISABLED" do
+    user = users(:keith)
+    user.update!(feature: { "chat_reactions" => false })
+    FeatureFlag.create!(name: "chat_reactions", enabled: true)
+
+    stub_features(chat_reactions: false) do
+      Current.set(user: user) do
+        assert Feature.enabled?(:chat_reactions)
+      end
+    end
+  end
+
+  test "an admin override DISABLES a feature which is globally and per-user ENABLED" do
+    user = users(:keith)
+    user.update!(feature: { "chat_reactions" => true })
+    FeatureFlag.create!(name: "chat_reactions", enabled: false)
+
+    stub_features(chat_reactions: true) do
+      Current.set(user: user) do
+        refute Feature.enabled?(:chat_reactions)
+      end
+    end
+  end
+
+  test "falls back to config when the feature flag lookup raises" do
+    FeatureFlag.stub :find_by, ->(*) { raise ActiveRecord::StatementInvalid } do
+      stub_features(chat_reactions: false) do
+        refute Feature.enabled?(:chat_reactions)
+      end
+    end
+  end
+
+  test "falls back to config when the feature flags table is absent" do
+    FeatureFlag.stub :table_name, "missing_feature_flags" do
+      stub_features(chat_reactions: false) do
+        refute Feature.enabled?(:chat_reactions)
+      end
+    end
+  end
+
+  test "feature checks use the schema cache instead of probing on every call" do
+    FeatureFlag.stub :find_by, nil do
+      Feature.enabled?(:chat_reactions)
+
+      schema_queries = 0
+      counter = ->(_name, _start, _finish, _id, payload) {
+        schema_queries += 1 if payload[:name] == "SCHEMA"
+      }
+
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+        5.times { Feature.enabled?(:chat_reactions) }
+      end
+
+      assert_equal 0, schema_queries
+    end
+  end
+
+  test "chat_reactions defaults to true" do
+    assert Feature.enabled?(:chat_reactions)
+  end
 end

@@ -16,6 +16,8 @@ Rails.application.routes.draw do
     member do
       post :bookmark
       post :unbookmark
+      post :react
+      post :unreact
     end
   end
 
@@ -58,6 +60,7 @@ Rails.application.routes.draw do
     resources :api_services, except: :show do
       post :sync_models, on: :collection
     end
+    resources :features, only: [:index, :update], param: :name
   end
 
   get "/login", to: "authentications#new"
