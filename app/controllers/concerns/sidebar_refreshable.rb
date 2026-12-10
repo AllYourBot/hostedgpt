@@ -50,7 +50,7 @@ module SidebarRefreshable
   def set_nav_conversations
     @query = params[:query]
     searching = @query.present?
-    @pinned_conversations = searching ? [] : Current.user.conversations.pinned.to_a
+    @pinned_conversations = searching ? [] : Current.user.conversations.pinned.preload(:reactions).to_a
     @nav_conversations = Conversation.grouped_by_increasing_time_interval_for_user(Current.user, @query, exclude_pinned: !searching)
   end
 end

@@ -1,5 +1,5 @@
 class Conversation < ApplicationRecord
-  include Version, Bookmarkable
+  include Version, Bookmarkable, Reactable
 
   belongs_to :user
   belongs_to :assistant
@@ -35,11 +35,11 @@ class Conversation < ApplicationRecord
   # }
   def self.grouped_by_increasing_time_interval_for_user(user, query = nil, exclude_pinned: false)
     if query.blank?
-      nav_conversations = user.conversations.ordered.preload(:bookmarks, :assistant)
+      nav_conversations = user.conversations.ordered.preload(:bookmarks, :assistant, :reactions)
     else
       nav_conversations = user.conversations.joins(:messages).ordered.where("messages.content_text ILIKE ?", "%#{query}%").
         or(user.conversations.ordered.where("title ILIKE ?", "%#{query}%")).
-        select("DISTINCT conversations.*").preload(:bookmarks, :assistant)
+        select("DISTINCT conversations.*").preload(:bookmarks, :assistant, :reactions)
     end
 
     nav_conversations = nav_conversations.where(pin_position: nil) if exclude_pinned

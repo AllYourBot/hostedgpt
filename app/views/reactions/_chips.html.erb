@@ -1,0 +1,26 @@
+<%# locals: (selected_emojis:) %>
+<% chip_classes = "cursor-pointer rounded px-0.5 text-sm leading-none hover:scale-125" %>
+<span data-emoji-picker-target="chips" data-role="reaction-chips" class="flex items-center gap-0.5">
+  <% selected_emojis.each do |emoji| %>
+    <%= button_tag emoji,
+      type: "button",
+      class: chip_classes,
+      title: t("app.conversations.ui.unreact"),
+      aria: { label: "#{emoji} #{t("app.conversations.ui.unreact")}" },
+      data: {
+        action: "click->emoji-picker#select",
+        emoji: emoji,
+        reacted: "true",
+        emoji_chip: emoji,
+        role: "react-chip-conversation",
+      } %>
+  <% end %>
+</span>
+<template data-emoji-picker-target="chipTemplate">
+  <button type="button"
+    class="<%= chip_classes %>"
+    title="<%= t("app.conversations.ui.unreact") %>"
+    data-action="click->emoji-picker#select"
+    data-reacted="true"
+    data-role="react-chip-conversation"></button>
+</template>

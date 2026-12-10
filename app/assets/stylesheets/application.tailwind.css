@@ -48,6 +48,20 @@
   @apply bg-gray-200 dark:bg-gray-700;
 }
 
+#conversations .relationship [data-role="conversation-actions"],
+#conversations [data-role="conversation"]:hover [data-role="conversation-actions"],
+#conversations [data-role="conversation"]:focus-within [data-role="conversation-actions"] {
+  position: static;
+  background-color: transparent;
+}
+
+@media (max-width: 767px) {
+  #conversations [data-role="conversation-actions"] {
+    position: static;
+    background-color: transparent;
+  }
+}
+
 .relationship .relationship\:hidden,
 .relationship.relationship\:hidden {
   @apply !hidden;

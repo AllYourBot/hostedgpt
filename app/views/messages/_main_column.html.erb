@@ -372,7 +372,8 @@
 
   <%# Inside the frame so it changes with the conversation when the sidebar navigates the frame. %>
   <% if @conversation&.persisted? %>
-    <%= render "conversations/share_modal", conversation: @conversation %>
+    <%# The sidebar's Share item asks for the modal with ?share=true. %>
+    <%= render "conversations/share_modal", conversation: @conversation, open: params[:share].present? %>
   <% end %>
 </turbo-frame>
 

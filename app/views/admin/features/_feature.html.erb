@@ -1,0 +1,24 @@
+<%# locals: (feature:) %>
+<% override = @overrides[feature.to_s] %>
+<% default = Feature.features.fetch(feature).to_b %>
+<% effective = override ? override.enabled : default %>
+<tr id="feature_<%= feature %>" class="<%= cycle("bg-gray-100 dark:bg-gray-600", "bg-white dark:bg-gray-900") %>">
+  <td class="px-2 py-1"><%= feature %></td>
+  <td class="px-2 py-1"><%= t("app.admin.features.index.#{default ? "on" : "off"}") %></td>
+  <td class="px-2 py-1"><%= t("app.admin.features.index.#{effective ? "on" : "off"}") %></td>
+  <td class="px-2 py-1">
+    <%= form_with url: admin_feature_path(feature), method: :patch,
+      class: "flex items-center", data: { controller: "form" } do %>
+      <%= hidden_field_tag :enabled, "false", id: "enabled_#{feature}_fallback" %>
+      <label for="enabled_<%= feature %>" class="relative inline-flex cursor-pointer items-center">
+        <%= check_box_tag :enabled, "true", effective,
+          id: "enabled_#{feature}",
+          class: "peer sr-only",
+          data: { action: "change->form#submit" },
+          aria: { label: feature } %>
+        <span class="h-5 w-9 rounded-full bg-gray-300 transition-colors peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2 dark:bg-gray-500 dark:peer-focus-visible:ring-offset-gray-900"></span>
+        <span class="absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4"></span>
+      </label>
+    <% end %>
+  </td>
+</tr>

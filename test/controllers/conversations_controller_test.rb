@@ -63,7 +63,7 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#conversation-#{@conversation.id} > ##{dom_id(@conversation)}-bookmark:first-child [data-role='unbookmark']", 1,
       "A bookmarked row should always show its solid ribbon, to the left of the title"
-    assert_select "#conversation-#{unbookmarked.id} > div.hidden ##{dom_id(unbookmarked)}-bookmark [data-role='bookmark']", 1,
+    assert_select "#conversation-#{unbookmarked.id} > div.invisible ##{dom_id(unbookmarked)}-bookmark [data-role='bookmark']", 1,
       "An unbookmarked row should only show its outline ribbon among the hover actions on the right"
   end
 
@@ -117,6 +117,14 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#conversation-#{@conversation.id} [data-role='unpin']", count: 1
     assert_select "#conversation-#{@conversation.id} [data-role='pin']", count: 0
+  end
+
+  test "the options menu offers Share, which opens the conversation with its share modal" do
+    get_nav_conversations
+
+    assert_select "#conversation-#{@conversation.id} a[data-role='share'][data-turbo-frame='conversation'][href=?]",
+      conversation_messages_path(@conversation, share: true), { count: 1 },
+      "Share should load the conversation into the main frame and ask for its share modal"
   end
 
   test "index makes the pinned conversations draggable" do
@@ -341,5 +349,192 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     get bookmarked_page_path
 
     assert_select "[data-role='empty-bookmarks']"
+  end
+
+  test "reacting to an owned conversation stores the reaction and answers 204" do
+    assert_difference "Reaction.count", 1 do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :no_content
+    assert_includes @conversation.user_emojis(@conversation.user), "👍", "The reaction should be stored"
+  end
+
+  test "unreacting removes the reaction and answers 204" do
+    @conversation.react!(@conversation.user, "👍")
+
+    assert_difference "Reaction.count", -1 do
+      post unreact_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :no_content
+    assert_not_includes @conversation.user_emojis(@conversation.user), "👍", "The reaction should be removed"
+  end
+
+  test "reacting twice leaves one reaction and succeeds both times" do
+    post react_conversation_url(@conversation), params: { emoji: "👍" }
+    assert_response :no_content
+
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :no_content
+    assert_equal ["👍"], @conversation.user_emojis(@conversation.user), "Reacting twice should leave one reaction"
+  end
+
+  test "a blank emoji answers 422 and stores nothing" do
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(@conversation), params: { emoji: "" }
+    end
+
+    assert_response :unprocessable_content
+  end
+
+  test "an emoji outside the fixed set answers 422 and stores nothing" do
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(@conversation), params: { emoji: "🚀" }
+    end
+
+    assert_response :unprocessable_content
+  end
+
+  test "unreacting with an emoji outside the fixed set answers 422" do
+    @conversation.react!(@conversation.user, "👍")
+
+    assert_no_difference "Reaction.count" do
+      post unreact_conversation_url(@conversation), params: { emoji: "🚀" }
+    end
+
+    assert_response :unprocessable_content
+    assert_includes @conversation.user_emojis(@conversation.user), "👍", "The existing reaction should survive"
+  end
+
+  test "reacting to another user's conversation is a 404 and stores nothing" do
+    foreign = conversations(:debugging)
+
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(foreign), params: { emoji: "👍" }
+    end
+
+    assert_response :not_found
+  end
+
+  test "reacting to a missing conversation is a 404" do
+    post react_conversation_url(0), params: { emoji: "👍" }
+
+    assert_response :not_found
+  end
+
+  test "unauthenticated react answers 401 without redirecting" do
+    reset!
+
+    post react_conversation_url(@conversation), params: { emoji: "👍" }
+
+    assert_response :unauthorized
+    assert_not_includes @conversation.user_emojis(@conversation.user), "👍", "No reaction should be stored"
+  end
+
+  test "invalid bearer tokens answer 401 on react and unreact" do
+    reset!
+    headers = { "Authorization" => "Bearer #{clients(:keith_api).id}" }
+
+    post react_conversation_url(@conversation), params: { emoji: "👍" }, headers: headers
+    assert_response :unauthorized
+
+    post unreact_conversation_url(@conversation), params: { emoji: "👍" }, headers: headers
+    assert_response :unauthorized
+  end
+
+  test "unauthenticated react with forgery protection answers 401 before the CSRF check" do
+    reset!
+
+    with_forgery_protection do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :unauthorized
+  end
+
+  test "authenticated react still enforces CSRF" do
+    with_forgery_protection do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_response :unprocessable_content
+  end
+
+  test "reacting leaves updated_at and pin state untouched" do
+    @conversation.pin!
+    original_position = @conversation.pin_position
+
+    assert_no_changes -> { @conversation.reload.updated_at } do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+
+    assert_equal original_position, @conversation.reload.pin_position, "Reacting should not move the pin"
+  end
+
+  test "react and unreact answer 404 when the feature is off" do
+    FeatureFlag.create!(name: "chat_reactions", enabled: false)
+
+    assert_no_difference "Reaction.count" do
+      post react_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+    assert_response :not_found
+
+    @conversation.react!(@conversation.user, "👍")
+
+    assert_no_difference "Reaction.count" do
+      post unreact_conversation_url(@conversation), params: { emoji: "👍" }
+    end
+    assert_response :not_found
+  end
+
+  test "index preloads reactions for pinned and time-grouped conversations" do
+    @conversation.pin!
+    @conversation.react!(@conversation.user, "👍")
+
+    get_nav_conversations
+
+    assert_response :success
+    assert assigns(:pinned_conversations).all? { it.association(:reactions).loaded? }, "Pinned conversations should preload reactions"
+    assert assigns(:nav_conversations).values.flatten.all? { it.association(:reactions).loaded? }, "Grouped conversations should preload reactions"
+  end
+
+  test "index renders the reaction picker and the owner's selected chips" do
+    @conversation.react!(@conversation.user, "👍")
+
+    get_nav_conversations
+
+    assert_response :success
+    assert_select "#conversation-#{@conversation.id}[data-controller='emoji-picker']", count: 1, message: "The row should carry the picker controller"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='👍']", count: 1, message: "The selected emoji should render as a chip"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-chips'] [data-emoji='🎉']", count: 0, message: "An unselected emoji should not render as a chip"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='👍'].hidden", count: 1, message: "The selected emoji should be hidden in the panel"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'] [data-emoji='🎉']:not(.hidden)", count: 1, message: "An unselected emoji should be offered in the panel"
+    assert_select "#conversation-#{@conversation.id} [data-role='react-conversation'][aria-label='React'][aria-expanded='false'][aria-controls='conversation_#{@conversation.id}-reaction-panel']", count: 1, message: "The react button should be labelled and control the panel"
+    assert_select "#conversation-#{@conversation.id} [data-role='reaction-panel'][role='group'][aria-label='Reactions']", count: 1, message: "The panel should be a labelled group"
+    assert_select "#conversation-#{@conversation.id} [data-role='react-emoji-conversation'][data-emoji='🎉'][aria-label='🎉']", count: 1, message: "Each emoji button should be labelled"
+  end
+
+  test "index renders no reaction picker when the feature is off" do
+    FeatureFlag.create!(name: "chat_reactions", enabled: false)
+
+    get_nav_conversations
+
+    assert_response :success
+    assert_select "[data-controller='emoji-picker']", count: 0, message: "No picker should render when the feature is off"
+    assert_select "[data-role='reaction-chips']", count: 0, message: "No chips should render when the feature is off"
+  end
+
+  private
+
+  def with_forgery_protection
+    original = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = original
   end
 end

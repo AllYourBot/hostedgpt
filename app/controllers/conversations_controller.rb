@@ -1,9 +1,11 @@
 class ConversationsController < ApplicationController
   include SidebarRefreshable
 
-  before_action :set_conversation, except: [:public_show, :bookmark, :unbookmark, :bookmarked_page]
-  before_action :set_toggled_conversation, only: [:bookmark, :unbookmark]
-  before_action :set_nav_assistants, except: [:public_show, :bookmark, :unbookmark]
+  before_action :set_conversation, except: [:public_show, :bookmark, :unbookmark, :bookmarked_page, :react, :unreact]
+  before_action :ensure_chat_reactions_enabled, only: [:react, :unreact]
+  before_action :set_toggled_conversation, only: [:bookmark, :unbookmark, :react, :unreact]
+  prepend_before_action :authenticate_react_request, only: [:react, :unreact]
+  before_action :set_nav_assistants, except: [:public_show, :bookmark, :unbookmark, :react, :unreact]
   allow_unauthenticated_access only: [:public_show]
 
   def index
@@ -31,6 +33,14 @@ class ConversationsController < ApplicationController
     entry = Current.user.bookmarks.find_by(bookmarkable: @toggled_conversation) if params[:from_bookmarks]
     @toggled_conversation.unbookmark!(Current.user)
     render_sidebar(entry_to_remove: entry, page_context: params[:from_bookmarks].present?, toggled_conversation: @toggled_conversation)
+  end
+
+  def react
+    answer_react { @toggled_conversation.react!(Current.user, params[:emoji]) }
+  end
+
+  def unreact
+    answer_react { @toggled_conversation.unreact!(Current.user, params[:emoji]) }
   end
 
   def show
@@ -82,4 +92,30 @@ class ConversationsController < ApplicationController
   end
 
   def conversation_params = params.require(:conversation).permit(:user_id, :assistant_id, :title)
+
+  def answer_react
+    return head :unprocessable_content unless Reaction::EMOJIS.include?(params[:emoji])
+
+    yield
+    head :no_content
+  end
+
+  def ensure_chat_reactions_enabled
+    head :not_found unless Feature.chat_reactions?
+  end
+
+  # Run authentication before the CSRF check for the fetch-only reaction endpoints, so an
+  # unauthenticated stale page gets 401 instead of 422; authenticated posts still require CSRF.
+  def authenticate_react_request
+    require_authentication
+  end
+
+  # The picker posts with fetch, so an unauthenticated reaction must answer 401 rather than
+  # redirecting to login; the picker then reverts its optimistic state.
+  def request_authentication
+    return if performed?
+    return head :unauthorized if action_name.in?(%w[react unreact])
+
+    super
+  end
 end

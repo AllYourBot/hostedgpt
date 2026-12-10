@@ -206,6 +206,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.index ["user_id"], name: "index_documents_on_user_id"
   end
 
+  create_table "feature_flags", force: :cascade do |t|
+    t.string "name", null: false
+    t.boolean "enabled", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_feature_flags_on_name", unique: true
+  end
+
   create_table "language_models", force: :cascade do |t|
     t.string "api_name", null: false, comment: "This is the name that API calls are expecting."
     t.bigint "api_service_id"
@@ -292,6 +300,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_people_on_email", unique: true
     t.index ["personable_type", "personable_id"], name: "index_people_on_personable"
+  end
+
+  create_table "reactions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "conversation_id", null: false
+    t.string "emoji", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_reactions_on_conversation_id"
+    t.index ["user_id", "conversation_id", "emoji"], name: "index_reactions_on_user_conversation_and_emoji", unique: true
+    t.index ["user_id"], name: "index_reactions_on_user_id"
   end
 
   create_table "replies", force: :cascade do |t|
@@ -528,6 +547,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   add_foreign_key "messages", "documents", column: "content_document_id"
   add_foreign_key "messages", "runs"
   add_foreign_key "notes", "chats"
+  add_foreign_key "reactions", "conversations"
+  add_foreign_key "reactions", "users"
   add_foreign_key "replies", "notes"
   add_foreign_key "runs", "assistants"
   add_foreign_key "runs", "conversations"
