@@ -6,6 +6,7 @@ class LanguageModel::RefreshFromRubyLLM
     anthropic: APIService::URL_ANTHROPIC,
     groq: APIService::URL_GROQ,
     openrouter: APIService::URL_OPENROUTER,
+    aimlapi: APIService::URL_AIMLAPI,
     gemini: APIService::URL_GEMINI,
   }.freeze
 

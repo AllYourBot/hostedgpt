@@ -30,7 +30,7 @@ class AIBackend::RubyLLM < AIBackend
   ].freeze
 
   # RubyLLM serves every chat provider identity: OpenAI, Anthropic, and Gemini
-  # natively; Groq and OpenRouter over the openai-compatible path (the driver
+  # natively; Groq, OpenRouter and AI/ML API over the openai-compatible path (the driver
   # is :openai with openai_api_base pointed at the service URL). Accepts
   # symbols or strings; callers pass both.
   def self.supports_identity?(identity)

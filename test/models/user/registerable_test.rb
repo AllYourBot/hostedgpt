@@ -18,6 +18,25 @@ class User::RegisterableTest < ActiveSupport::TestCase
     assert user.api_services.exists?(name: "OpenRouter", url: APIService::URL_OPENROUTER, driver: "openai")
   end
 
+  test "it provisions a keyless AI/ML API service with its models for the new user" do
+    people(:ali_invited).update!(personable_type: "User", personable_attributes: { first_name: "John", last_name: "Doe", })
+    user = people(:ali_invited).user
+    service = user.api_services.find_by(name: "AI/ML API", url: APIService::URL_AIMLAPI, driver: "openai")
+    assert service
+    assert_nil service.token
+    model = user.language_models.find_by(api_name: "openai/gpt-5.4-mini", api_service: service)
+    assert model.supports_tools?
+    assert model.supports_images?
+  end
+
+  test "registration does not change which assistant a new user starts with" do
+    people(:ali_invited).update!(personable_type: "User", personable_attributes: { first_name: "John", last_name: "Doe", })
+    user = people(:ali_invited).user
+    default_slugs = YAML.load_file(Rails.root.join("assistants.yml"))["assistants"].map { it["slug"] }
+    assert_equal default_slugs.sort, user.assistants.pluck(:slug).sort
+    refute user.assistants.joins(language_model: :api_service).exists?(api_services: { url: APIService::URL_AIMLAPI })
+  end
+
   test "it provisions an Ollama service with a sample model and assistant for the new user" do
     people(:ali_invited).update!(personable_type: "User", personable_attributes: { first_name: "John", last_name: "Doe", })
     user = people(:ali_invited).user

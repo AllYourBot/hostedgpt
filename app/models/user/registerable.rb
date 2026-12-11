@@ -12,14 +12,19 @@ module User::Registerable
     self.admin = true unless User.exists?
   end
 
+  INITIAL_API_SERVICES = [
+    [APIService::URL_OPEN_AI, :openai, "OpenAI"],
+    [APIService::URL_ANTHROPIC, :anthropic, "Anthropic"],
+    [APIService::URL_GROQ, :openai, "Groq"],
+    [APIService::URL_OPENROUTER, :openai, "OpenRouter"],
+    [APIService::URL_AIMLAPI, :openai, "AI/ML API"],
+    [APIService::URL_GEMINI, :gemini, "Google Gemini"],
+    [APIService::URL_BRAVE, :brave, "Brave"],
+    [APIService::URL_OLLAMA, :openai, "Ollama"],
+  ].freeze
+
   def create_initial_assistants_etc
-    api_services.create!(url: APIService::URL_OPEN_AI, driver: :openai, name: "OpenAI")
-    api_services.create!(url: APIService::URL_ANTHROPIC, driver: :anthropic, name: "Anthropic")
-    api_services.create!(url: APIService::URL_GROQ, driver: :openai, name: "Groq")
-    api_services.create!(url: APIService::URL_OPENROUTER, driver: :openai, name: "OpenRouter")
-    api_services.create!(url: APIService::URL_GEMINI, driver: :gemini, name: "Google Gemini")
-    api_services.create!(url: APIService::URL_BRAVE, driver: :brave, name: "Brave")
-    api_services.create!(url: APIService::URL_OLLAMA, driver: :openai, name: "Ollama")
+    INITIAL_API_SERVICES.each { |url, driver, name| api_services.create!(url:, driver:, name:) }
 
     LanguageModel.import_from_file(users: [self])
     Assistant.import_from_file(users: [self])

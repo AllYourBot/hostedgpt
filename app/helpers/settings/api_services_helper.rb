@@ -1,7 +1,7 @@
 module Settings
   module APIServicesHelper
     def official?(model)
-      openai?(model) || anthropic?(model) || groq?(model) || openrouter?(model) || gemini?(model) || brave?(model)
+      openai?(model) || anthropic?(model) || groq?(model) || openrouter?(model) || aimlapi?(model) || gemini?(model) || brave?(model)
     end
 
     def openai?(api_service) = api_service.url == APIService::URL_OPEN_AI
@@ -11,6 +11,8 @@ module Settings
     def groq?(api_service) = api_service.url == APIService::URL_GROQ
 
     def openrouter?(api_service) = api_service.url == APIService::URL_OPENROUTER
+
+    def aimlapi?(api_service) = api_service.url == APIService::URL_AIMLAPI
 
     def gemini?(api_service) = api_service.url == APIService::URL_GEMINI
 
