@@ -135,14 +135,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   end
 
   create_table "connectors", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.jsonb "disabled_tool_names", default: [], null: false
+    t.bigint "user_id", null: false
     t.string "name", null: false
+    t.string "url", null: false
     t.string "token"
     t.jsonb "tools", default: [], null: false, comment: "The tools the MCP server listed when the connector was last saved"
+    t.jsonb "disabled_tool_names", default: [], null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "url", null: false
-    t.bigint "user_id", null: false
     t.index ["user_id"], name: "index_connectors_on_user_id"
   end
 
@@ -153,13 +153,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.integer "input_token_total_count", default: 0, null: false
     t.bigint "last_assistant_message_id"
     t.integer "output_token_total_count", default: 0, null: false
-    t.integer "pin_position"
-    t.bigint "scheduled_prompt_id"
     t.string "share_token"
     t.string "title"
-    t.boolean "unread", default: false, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.integer "pin_position"
+    t.bigint "scheduled_prompt_id"
+    t.boolean "unread", default: false, null: false
     t.index ["assistant_id"], name: "index_conversations_on_assistant_id"
     t.index ["external_id"], name: "index_conversations_on_external_id", unique: true
     t.index ["last_assistant_message_id"], name: "index_conversations_on_last_assistant_message_id"
@@ -185,8 +185,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.index ["external_id"], name: "index_credentials_on_external_id"
     t.index ["type", "external_id"], name: "index_credentials_on_type_and_external_id", unique: true, where: "((type)::text = ANY (ARRAY[('GoogleCredential'::character varying)::text, ('MicrosoftGraphCredential'::character varying)::text, ('HttpHeaderCredential'::character varying)::text]))"
     t.index ["type", "oauth_email"], name: "index_credentials_on_type_and_oauth_email", unique: true, where: "((type)::text = ANY (ARRAY[('GoogleCredential'::character varying)::text, ('MicrosoftGraphCredential'::character varying)::text]))"
-    t.index ["type", "user_id", "external_id"], name: "index_credentials_on_type_user_id_and_external_id", unique: true, where: "((type)::text = ANY (ARRAY[('GmailCredential'::character varying)::text, ('GoogleTasksCredential'::character varying)::text, ('GoogleCalendarCredential'::character varying)::text]))"
-    t.index ["type", "user_id", "oauth_email"], name: "index_credentials_on_type_user_id_and_oauth_email", unique: true, where: "((type)::text = ANY (ARRAY[('GmailCredential'::character varying)::text, ('GoogleTasksCredential'::character varying)::text, ('GoogleCalendarCredential'::character varying)::text]))"
+    t.index ["type", "user_id", "external_id"], name: "index_credentials_on_type_user_id_and_external_id", unique: true, where: "((type)::text = ANY ((ARRAY['GmailCredential'::character varying, 'GoogleTasksCredential'::character varying, 'GoogleCalendarCredential'::character varying])::text[]))"
+    t.index ["type", "user_id", "oauth_email"], name: "index_credentials_on_type_user_id_and_oauth_email", unique: true, where: "((type)::text = ANY ((ARRAY['GmailCredential'::character varying, 'GoogleTasksCredential'::character varying, 'GoogleCalendarCredential'::character varying])::text[]))"
     t.index ["user_id"], name: "index_credentials_on_user_id"
   end
 
@@ -345,17 +345,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   end
 
   create_table "scheduled_prompts", force: :cascade do |t|
+    t.bigint "user_id", null: false
     t.bigint "assistant_id", null: false
-    t.integer "consecutive_failures", default: 0, null: false
-    t.datetime "created_at", null: false
-    t.boolean "enabled", default: true, null: false
-    t.datetime "last_run_at"
-    t.datetime "next_run_at"
     t.text "prompt", null: false
     t.string "schedule", null: false
     t.string "time_zone", null: false
+    t.boolean "enabled", default: true, null: false
+    t.datetime "next_run_at"
+    t.datetime "last_run_at"
+    t.integer "consecutive_failures", default: 0, null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
     t.index ["assistant_id"], name: "index_scheduled_prompts_on_assistant_id"
     t.index ["next_run_at"], name: "index_scheduled_prompts_on_next_run_at"
     t.index ["user_id"], name: "index_scheduled_prompts_on_user_id"
