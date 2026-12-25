@@ -205,6 +205,22 @@ class APIServiceTest < ActiveSupport::TestCase
     end
   end
 
+  test "TrustedRouter identity, logo and default key bind to the exact api.trustedrouter.com URL" do
+    service = users(:keith).api_services.create!(name: "TrustedRouter", url: APIService::URL_TRUSTEDROUTER, driver: :openai)
+
+    assert_equal :trustedrouter, service.provider_identity
+    assert_equal "TrustedRouter", service.provider_name
+    assert_equal "trustedrouter_logo.png", service.logo_filename
+    assert_equal "https://trustedrouter.com/console/credits", service.billing_url
+    assert service.requires_token?
+
+    stub_features(default_llm_keys: true) do
+      stub_settings(default_trustedrouter_key: "trustedrouter123") do
+        assert_equal "trustedrouter123", service.effective_token
+      end
+    end
+  end
+
   test "the default AI/ML API key never goes to a lookalike or redirected host" do
     lookalikes = %w[
       http://api.aimlapi.com/v1/
@@ -220,6 +236,27 @@ class APIServiceTest < ActiveSupport::TestCase
           service = users(:keith).api_services.create!(name: "Lookalike #{url}", url: url, driver: :openai)
           assert_nil service.effective_token, "default key leaked to #{url}"
           assert_not_equal :aimlapi, service.provider_identity, url
+          refute service.requires_token?, url
+        end
+      end
+    end
+  end
+
+  test "the default TrustedRouter key never goes to a lookalike or redirected host" do
+    lookalikes = %w[
+      http://api.trustedrouter.com/v1/
+      https://api.trustedrouter.com.evil.example/v1/
+      https://evil.example/api.trustedrouter.com/v1/
+      https://trustedrouter.com/v1/
+      https://mcp.trustedrouter.com/v1/
+    ]
+
+    stub_features(default_llm_keys: true) do
+      stub_settings(default_trustedrouter_key: "trustedrouter123") do
+        lookalikes.each do |url|
+          service = users(:keith).api_services.create!(name: "Lookalike #{url}", url: url, driver: :openai)
+          assert_nil service.effective_token, "default key leaked to #{url}"
+          assert_not_equal :trustedrouter, service.provider_identity, url
           refute service.requires_token?, url
         end
       end
@@ -255,6 +292,7 @@ class APIServiceTest < ActiveSupport::TestCase
       groq: [ :openai, APIService::URL_GROQ ],
       openrouter: [ :openai, APIService::URL_OPENROUTER ],
       aimlapi: [ :openai, APIService::URL_AIMLAPI ],
+      trustedrouter: [ :openai, APIService::URL_TRUSTEDROUTER ],
       gemini: [ :gemini, APIService::URL_GEMINI ],
     }.each do |identity, (driver, url)|
       service = APIService.new(driver: driver, url: url)
