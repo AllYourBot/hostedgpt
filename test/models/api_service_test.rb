@@ -211,7 +211,7 @@ class APIServiceTest < ActiveSupport::TestCase
     assert_equal :trustedrouter, service.provider_identity
     assert_equal "TrustedRouter", service.provider_name
     assert_equal "trustedrouter_logo.png", service.logo_filename
-    assert_equal "https://trustedrouter.com/console/credits", service.billing_url
+    assert_equal "https://trustedrouter.com/console/credits?utm_source=hostedgpt", service.billing_url
     assert service.requires_token?
 
     stub_features(default_llm_keys: true) do

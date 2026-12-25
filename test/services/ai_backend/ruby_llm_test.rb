@@ -380,7 +380,7 @@ class AIBackend::RubyLLMTest < ActiveSupport::TestCase
     context = backend.send(:ruby_llm_context)
     assert_equal APIService::URL_TRUSTEDROUTER, context.openai_api_base
     assert_equal true, context.openai_use_system_role
-    assert_empty backend.send(:build_chat).headers
+    assert_equal({ "X-Title" => "HostedGPT" }, backend.send(:build_chat).headers)
   end
 
   test "AI/ML API key goes only to api.aimlapi.com and is not replayed on a redirect" do

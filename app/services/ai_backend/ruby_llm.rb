@@ -242,7 +242,8 @@ class AIBackend::RubyLLM < AIBackend
 
   def build_chat
     chat = self.class.gem_class.new(model: @api_name, provider: provider_slug, assume_model_exists: true, context: ruby_llm_context)
-    chat.with_headers(**AIBackend::Policy::OpenRouter.attribution_headers) if @api_service.provider_identity == :openrouter
+    headers = AIBackend::Policy.for_identity(@api_service.provider_identity)&.attribution_headers
+    chat.with_headers(**headers) if headers.present?
     chat
   end
 

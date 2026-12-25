@@ -19,9 +19,9 @@ class AIBackend::PolicyTest < ActiveSupport::TestCase
   test "TrustedRouter policy names the provider in its copy and billing URL" do
     assert_equal "TrustedRouter", AIBackend::Policy::Trustedrouter.display_name
     assert_includes AIBackend::Policy.key_error_message_for(:trustedrouter), "valid API key for TrustedRouter"
-    assert_equal "https://trustedrouter.com/console/credits", AIBackend::Policy.billing_url_for(:trustedrouter)
+    assert_equal "https://trustedrouter.com/console/credits?utm_source=hostedgpt", AIBackend::Policy.billing_url_for(:trustedrouter)
     assert AIBackend::Policy::Trustedrouter.supports_tools?
-    assert_empty AIBackend::Policy::Trustedrouter.attribution_headers
+    assert_equal({ "X-Title" => "HostedGPT" }, AIBackend::Policy::Trustedrouter.attribution_headers)
   end
 
   test "APIService.chat_provider_identities re-bases on the registry, brave excluded" do

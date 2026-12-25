@@ -123,7 +123,7 @@ class Settings::APIServicesControllerTest < ActionDispatch::IntegrationTest
     get edit_settings_api_service_url(service)
     assert_select "button#instructions:not(.hidden)"
     assert_select "ol#trustedrouter-instructions[data-transition-target=transitionable]"
-    assert_select "ol#trustedrouter-instructions a[href='https://trustedrouter.com/console/api-keys']"
+    assert_select "ol#trustedrouter-instructions a[href='https://trustedrouter.com/console/api-keys?utm_source=hostedgpt']"
   end
 
   test "aimlapi instructions block is not active for other providers" do
