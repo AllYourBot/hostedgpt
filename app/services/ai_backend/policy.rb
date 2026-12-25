@@ -7,6 +7,7 @@ module AIBackend::Policy
     groq: "AIBackend::Policy::Groq",
     openrouter: "AIBackend::Policy::OpenRouter",
     aimlapi: "AIBackend::Policy::Aimlapi",
+    trustedrouter: "AIBackend::Policy::Trustedrouter",
     gemini: "AIBackend::Policy::Gemini",
   }.freeze
 

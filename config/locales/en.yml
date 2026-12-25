@@ -196,6 +196,10 @@ en:
             step1_html: "Create an account on %{link}, log in and add credits under \"Billing\". It is pay-as-you-go, not a subscription."
             step2_html: "Open \"API Keys\" in the dashboard (or %{link})."
             step3_html: "Click \"Create API Key\", name it something like \"%{name}\" and paste it below."
+          trustedrouter:
+            step1_html: "Create an account on %{link} and log in. It is pay-as-you-go with prepaid credits, not a subscription."
+            step2_html: "Open the API keys page of the console (or %{link})."
+            step3_html: "Create an API key, name it something like \"%{name}\" and paste it below."
           gemini:
             step1: "Make sure you have a Google/Gmail account and are signed into it."
             step2_html: "Visit %{link}."

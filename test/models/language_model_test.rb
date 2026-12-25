@@ -130,6 +130,29 @@ class LanguageModelTest < ActiveSupport::TestCase
     end
   end
 
+  test "models.yml TrustedRouter entries import onto the TrustedRouter service with tools enabled" do
+    storage = YAML.load_file(Rails.root.join("models.yml"))
+    trustedrouter_models = storage["models"].select { it["api_service_name"] == "TrustedRouter" }
+    assert_includes trustedrouter_models.map { it["api_name"] }, "openai/gpt-6-luna"
+
+    user = users(:keith)
+    service = user.api_services.create!(name: "TrustedRouter", url: APIService::URL_TRUSTEDROUTER, driver: :openai)
+    LanguageModel.import_from_file(users: [user])
+
+    trustedrouter_models.each do |model|
+      lm = user.language_models.find_by(api_name: model["api_name"])
+      assert_equal service, lm&.api_service, "Expected #{model['api_name']} on the TrustedRouter service"
+      assert lm.supports_tools?
+    end
+  end
+
+  test "models.yml lists each TrustedRouter model under no other service" do
+    # The import finds a user's models by api_name alone, so a repeated id would move another service's model.
+    models = YAML.load_file(Rails.root.join("models.yml"))["models"]
+    trustedrouter, others = models.partition { it["api_service_name"] == "TrustedRouter" }
+    assert_empty trustedrouter.map { it["api_name"] } & others.map { it["api_name"] }, "These ids are already listed for another API service"
+  end
+
   test "for_user scope" do
     list = LanguageModel.for_user(users(:keith)).all.pluck(:api_name)
     assert list.include?("camel")

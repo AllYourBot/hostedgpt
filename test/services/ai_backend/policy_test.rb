@@ -4,8 +4,8 @@ class AIBackend::PolicyTest < ActiveSupport::TestCase
   # The policy registry is the sole owner of provider facts; the copy and URL
   # assertions below characterize the exact strings users see.
 
-  test "the registry lists the six chat provider identities" do
-    assert_equal [:openai, :anthropic, :groq, :openrouter, :aimlapi, :gemini], AIBackend::Policy.chat_provider_identities
+  test "the registry lists the seven chat provider identities" do
+    assert_equal [:openai, :anthropic, :groq, :openrouter, :aimlapi, :trustedrouter, :gemini], AIBackend::Policy.chat_provider_identities
   end
 
   test "AI/ML API policy names the provider in its copy and billing URL" do
@@ -14,6 +14,14 @@ class AIBackend::PolicyTest < ActiveSupport::TestCase
     assert_equal "https://aimlapi.com/app/billing", AIBackend::Policy.billing_url_for(:aimlapi)
     assert AIBackend::Policy::Aimlapi.supports_tools?
     assert_empty AIBackend::Policy::Aimlapi.attribution_headers
+  end
+
+  test "TrustedRouter policy names the provider in its copy and billing URL" do
+    assert_equal "TrustedRouter", AIBackend::Policy::Trustedrouter.display_name
+    assert_includes AIBackend::Policy.key_error_message_for(:trustedrouter), "valid API key for TrustedRouter"
+    assert_equal "https://trustedrouter.com/console/credits?utm_source=hostedgpt", AIBackend::Policy.billing_url_for(:trustedrouter)
+    assert AIBackend::Policy::Trustedrouter.supports_tools?
+    assert_equal({ "X-Title" => "HostedGPT" }, AIBackend::Policy::Trustedrouter.attribution_headers)
   end
 
   test "APIService.chat_provider_identities re-bases on the registry, brave excluded" do

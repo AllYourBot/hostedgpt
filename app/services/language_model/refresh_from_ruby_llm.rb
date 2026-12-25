@@ -7,6 +7,7 @@ class LanguageModel::RefreshFromRubyLLM
     groq: APIService::URL_GROQ,
     openrouter: APIService::URL_OPENROUTER,
     aimlapi: APIService::URL_AIMLAPI,
+    trustedrouter: APIService::URL_TRUSTEDROUTER,
     gemini: APIService::URL_GEMINI,
   }.freeze
 

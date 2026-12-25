@@ -18,6 +18,7 @@ module User::Registerable
     [APIService::URL_GROQ, :openai, "Groq"],
     [APIService::URL_OPENROUTER, :openai, "OpenRouter"],
     [APIService::URL_AIMLAPI, :openai, "AI/ML API"],
+    [APIService::URL_TRUSTEDROUTER, :openai, "TrustedRouter"],
     [APIService::URL_GEMINI, :gemini, "Google Gemini"],
     [APIService::URL_BRAVE, :brave, "Brave"],
     [APIService::URL_OLLAMA, :openai, "Ollama"],
